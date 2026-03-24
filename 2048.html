@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>2048 - 小游戏合集</title>
+    <style>
+        :root {
+            --bg-color: #f0f4f8;
+            --text-main: #2d3748;
+            --text-light: #718096;
+            --primary: #667eea;
+            --primary-dark: #5a67d8;
+            --grid-bg: #cbd5e0;
+            --empty-cell: rgba(203, 213, 224, 0.5);
+        }
+
+        :root.dark-mode {
+            --bg-color: #1a202c;
+            --text-main: #e2e8f0;
+            --text-light: #a0aec0;
+            --primary: #7c3aed;
+            --primary-dark: #6d28d9;
+            --grid-bg: #4a5568;
+            --empty-cell: rgba(74, 85, 104, 0.5);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            touch-action: none;
+            transition: background-color 0.3s;
+        }
+
+        .header {
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 48px;
+            font-weight: bold;
+            color: var(--primary-dark);
+        }
+
+        :root.dark-mode .header h1 { color: var(--primary); }
+
+        .scores {
+            display: flex;
+            gap: 10px;
+        }
+
+        .score-box {
+            background: var(--primary);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 6px;
+            text-align: center;
+            min-width: 80px;
+        }
+
+        :root.dark-mode .score-box { background: var(--primary-dark); }
+
+        .score-box .label {
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+
+        .score-box .value {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .controls {
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-new {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-back {
+            background: var(--text-light);
+            color: white;
+            text-decoration: none;
+        }
+
+        .btn-theme {
+            background: var(--text-light);
+            color: white;
+        }
+
+        :root.dark-mode .btn-new { background: var(--primary); }
+        :root.dark-mode .btn-back, :root.dark-mode .btn-theme { background: var(--text-light); }
+
+        .game-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            background: var(--grid-bg);
+            padding: 15px;
+            border-radius: 6px;
+            aspect-ratio: 1;
+        }
+
+        .cell {
+            background: var(--empty-cell);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            font-weight: bold;
+            transition: all 0.15s;
+            aspect-ratio: 1;
+        }
+
+        .cell[data-value="2"] { background: #eee4da; color: #776e65; }
+        .cell[data-value="4"] { background: #ede0c8; color: #776e65; }
+        .cell[data-value="8"] { background: #f2b179; color: #f9f6f2; }
+        .cell[data-value="16"] { background: #f59563; color: #f9f6f2; }
+        .cell[data-value="32"] { background: #f67c5f; color: #f9f6f2; }
+        .cell[data-value="64"] { background: #f65e3b; color: #f9f6f2; }
+        .cell[data-value="128"] { background: #edcf72; color: #f9f6f2; font-size: 35px; }
+        .cell[data-value="256"] { background: #edcc61; color: #f9f6f2; font-size: 35px; }
+        .cell[data-value="512"] { background: #edc850; color: #f9f6f2; font-size: 35px; }
+        .cell[data-value="1024"] { background: #edc53f; color: #f9f6f2; font-size: 30px; }
+        .cell[data-value="2048"] { background: #edc22e; color: #f9f6f2; font-size: 30px; }
+
+        .cell.new {
+            animation: appear 0.2s ease-out;
+        }
+
+        .cell.merged {
+            animation: pop 0.2s ease-out;
+        }
+
+        @keyframes appear {
+            0% { transform: scale(0); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        .game-over {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(238, 228, 218, 0.73);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+        }
+
+        :root.dark-mode .game-over { background: rgba(26, 32, 44, 0.9); }
+
+        .game-over.show { display: flex; }
+
+        .game-over h2 {
+            font-size: 40px;
+            margin-bottom: 20px;
+            color: #776e65;
+        }
+
+        :root.dark-mode .game-over h2 { color: #e2e8f0; }
+
+        .instructions {
+            text-align: center;
+            margin-top: 20px;
+            color: var(--text-main);
+            font-size: 14px;
+        }
+
+        @media (max-width: 500px) {
+            .header h1 { font-size: 36px; }
+            .cell { font-size: 28px; }
+            .cell[data-value="128"], .cell[data-value="256"], .cell[data-value="512"] { font-size: 24px; }
+            .cell[data-value="1024"], .cell[data-value="2048"] { font-size: 20px; }
+            .grid { gap: 10px; padding: 10px; }
+            .btn { padding: 8px 12px; font-size: 14px; }
+            .score-box { padding: 8px 12px; min-width: 60px; }
+            .score-box .value { font-size: 16px; }
+            .instructions { font-size: 12px; padding: 0 10px; }
+        }
+
+        @media (max-width: 360px) {
+            .header h1 { font-size: 28px; }
+            .cell { font-size: 22px; }
+            .cell[data-value="128"], .cell[data-value="256"], .cell[data-value="512"] { font-size: 18px; }
+            .cell[data-value="1024"], .cell[data-value="2048"] { font-size: 16px; }
+            .grid { gap: 8px; padding: 8px; }
+            .controls { flex-wrap: wrap; gap: 8px; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>2048</h1>
+        <div class="scores">
+            <div class="score-box">
+                <div class="label">分数</div>
+                <div class="value" id="score">0</div>
+            </div>
+            <div class="score-box">
+                <div class="label">最高</div>
+                <div class="value" id="best">0</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <a href="index.html" class="btn btn-back">← 返回</a>
+        <button class="btn btn-theme" id="btnTheme">🌙</button>
+        <button class="btn btn-new" id="btnNew">新游戏</button>
+    </div>
+
+    <div class="game-container">
+        <div class="grid" id="grid"></div>
+        <div class="game-over" id="gameOver">
+            <h2 id="gameOverText">游戏结束!</h2>
+            <button class="btn btn-new" onclick="initGame()">再来一局</button>
+        </div>
+    </div>
+
+    <p class="instructions">使用方向键或滑动屏幕移动方块</p>
+
+    <script>
+        let grid = [];
+        let score = 0;
+        let best = parseInt(localStorage.getItem('2048_best')) || 0;
+        let isGameOver = false;
+
+        document.getElementById('best').textContent = best;
+
+        function initGame() {
+            grid = Array(4).fill(null).map(() => Array(4).fill(0));
+            score = 0;
+            isGameOver = false;
+            document.getElementById('score').textContent = 0;
+            document.getElementById('gameOver').classList.remove('show');
+            addRandomTile();
+            addRandomTile();
+            render();
+        }
+
+        function addRandomTile() {
+            const empty = [];
+            for (let i = 0; i < 4; i++) {
+                for (let j = 0; j < 4; j++) {
+                    if (grid[i][j] === 0) empty.push({ r: i, c: j });
+                }
+            }
+            if (empty.length === 0) return false;
+            const { r, c } = empty[Math.floor(Math.random() * empty.length)];
+            grid[r][c] = Math.random() < 0.9 ? 2 : 4;
+            return { r, c };
+        }
+
+        function render(newTile = null, mergedCells = []) {
+            const gridEl = document.getElementById('grid');
+            gridEl.innerHTML = '';
+            for (let i = 0; i < 4; i++) {
+                for (let j = 0; j < 4; j++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    const value = grid[i][j];
+                    if (value > 0) {
+                        cell.textContent = value;
+                        cell.dataset.value = value;
+                        if (newTile && newTile.r === i && newTile.c === j) {
+                            cell.classList.add('new');
+                        }
+                        if (mergedCells.some(m => m.r === i && m.c === j)) {
+                            cell.classList.add('merged');
+                        }
+                    }
+                    gridEl.appendChild(cell);
+                }
+            }
+        }
+
+        function slide(row) {
+            let arr = row.filter(v => v !== 0);
+            const merged = [];
+            for (let i = 0; i < arr.length - 1; i++) {
+                if (arr[i] === arr[i + 1]) {
+                    arr[i] *= 2;
+                    score += arr[i];
+                    merged.push(i);
+                    arr.splice(i + 1, 1);
+                }
+            }
+            while (arr.length < 4) arr.push(0);
+            return { result: arr, merged };
+        }
+
+        function move(direction) {
+            if (isGameOver) return;
+            
+            let moved = false;
+            const mergedCells = [];
+            const oldGrid = grid.map(r => [...r]);
+
+            if (direction === 'left') {
+                for (let i = 0; i < 4; i++) {
+                    const { result, merged } = slide(grid[i]);
+                    merged.forEach(idx => mergedCells.push({ r: i, c: idx }));
+                    grid[i] = result;
+                }
+            } else if (direction === 'right') {
+                for (let i = 0; i < 4; i++) {
+                    const { result, merged } = slide(grid[i].slice().reverse());
+                    merged.forEach(idx => mergedCells.push({ r: i, c: 3 - idx }));
+                    grid[i] = result.reverse();
+                }
+            } else if (direction === 'up') {
+                for (let j = 0; j < 4; j++) {
+                    const col = [grid[0][j], grid[1][j], grid[2][j], grid[3][j]];
+                    const { result, merged } = slide(col);
+                    merged.forEach(idx => mergedCells.push({ r: idx, c: j }));
+                    for (let i = 0; i < 4; i++) grid[i][j] = result[i];
+                }
+            } else if (direction === 'down') {
+                for (let j = 0; j < 4; j++) {
+                    const col = [grid[3][j], grid[2][j], grid[1][j], grid[0][j]];
+                    const { result, merged } = slide(col);
+                    merged.forEach(idx => mergedCells.push({ r: 3 - idx, c: j }));
+                    for (let i = 0; i < 4; i++) grid[i][j] = result[3 - i];
+                }
+            }
+
+            for (let i = 0; i < 4; i++) {
+                for (let j = 0; j < 4; j++) {
+                    if (oldGrid[i][j] !== grid[i][j]) moved = true;
+                }
+            }
+
+            if (moved) {
+                const newTile = addRandomTile();
+                document.getElementById('score').textContent = score;
+                if (score > best) {
+                    best = score;
+                    localStorage.setItem('2048_best', best);
+                    document.getElementById('best').textContent = best;
+                }
+                render(newTile, mergedCells);
+                checkGameOver();
+            }
+        }
+
+        function checkGameOver() {
+            for (let i = 0; i < 4; i++) {
+                for (let j = 0; j < 4; j++) {
+                    if (grid[i][j] === 0) return;
+                    if (j < 3 && grid[i][j] === grid[i][j + 1]) return;
+                    if (i < 3 && grid[i][j] === grid[i + 1][j]) return;
+                }
+            }
+            isGameOver = true;
+            document.getElementById('gameOverText').textContent = '游戏结束!';
+            document.getElementById('gameOver').classList.add('show');
+        }
+
+        document.addEventListener('keydown', e => {
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+                e.preventDefault();
+                const dir = e.key.replace('Arrow', '').toLowerCase();
+                move(dir);
+            }
+        });
+
+        let touchStartX, touchStartY;
+        document.addEventListener('touchstart', e => {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+        });
+
+        document.addEventListener('touchend', e => {
+            if (!touchStartX || !touchStartY) return;
+            const dx = e.changedTouches[0].clientX - touchStartX;
+            const dy = e.changedTouches[0].clientY - touchStartY;
+            const absDx = Math.abs(dx);
+            const absDy = Math.abs(dy);
+            
+            if (Math.max(absDx, absDy) > 30) {
+                if (absDx > absDy) {
+                    move(dx > 0 ? 'right' : 'left');
+                } else {
+                    move(dy > 0 ? 'down' : 'up');
+                }
+            }
+            touchStartX = touchStartY = null;
+        });
+
+        document.getElementById('btnNew').addEventListener('click', initGame);
+
+        const savedTheme = localStorage.getItem('game_theme');
+        if (savedTheme === 'dark') {
+            document.documentElement.classList.add('dark-mode');
+            document.getElementById('btnTheme').textContent = '☀️';
+        }
+
+        document.getElementById('btnTheme').addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark-mode');
+            const isDark = document.documentElement.classList.contains('dark-mode');
+            document.getElementById('btnTheme').textContent = isDark ? '☀️' : '🌙';
+            localStorage.setItem('game_theme', isDark ? 'dark' : 'light');
+        });
+
+        initGame();
+    </script>
+</body>
+</html>

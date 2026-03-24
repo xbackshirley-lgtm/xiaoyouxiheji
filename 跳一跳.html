@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>跳一跳 - 小游戏合集</title>
+    <style>
+        :root {
+            --bg-color: #f0f4f8;
+            --panel-bg: #ffffff;
+            --text-main: #2d3748;
+            --text-light: #718096;
+            --primary: #667eea;
+            --primary-dark: #5a67d8;
+            --border-color: #cbd5e0;
+        }
+
+        :root.dark-mode {
+            --bg-color: #1a202c;
+            --panel-bg: #2d3748;
+            --text-main: #e2e8f0;
+            --text-light: #a0aec0;
+            --primary: #7c3aed;
+            --primary-dark: #6d28d9;
+            --border-color: #4a5568;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 15px;
+            transition: background-color 0.3s;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-new { background: var(--primary); color: white; }
+        .btn-back { background: var(--text-light); color: white; text-decoration: none; }
+        .btn-theme { background: var(--text-light); color: white; }
+
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+
+        .game-container {
+            position: relative;
+            background: linear-gradient(180deg, #87CEEB 0%, #E0F6FF 100%);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            border: 2px solid var(--border-color);
+        }
+
+        :root.dark-mode .game-container {
+            background: linear-gradient(180deg, #1a2a3a 0%, #2a3a4a 100%);
+        }
+
+        #gameCanvas {
+            display: block;
+        }
+
+        .score-display {
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 36px;
+            font-weight: bold;
+            color: #333;
+            text-shadow: 2px 2px 4px rgba(255,255,255,0.5);
+            z-index: 10;
+        }
+
+        :root.dark-mode .score-display {
+            color: #fff;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .power-bar {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 10px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 5px;
+            overflow: hidden;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .power-bar.show { opacity: 1; }
+
+        .power-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #48bb78, #f6e05e, #ed8936, #e53e3e);
+            border-radius: 5px;
+            transition: width 0.05s;
+        }
+
+        .hint {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 14px;
+            color: #666;
+            background: rgba(255,255,255,0.8);
+            padding: 8px 16px;
+            border-radius: 20px;
+            white-space: nowrap;
+        }
+
+        :root.dark-mode .hint {
+            color: #ccc;
+            background: rgba(0,0,0,0.5);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .modal.show { display: flex; }
+
+        .modal-content {
+            background: var(--panel-bg);
+            padding: 30px 40px;
+            border-radius: 12px;
+            text-align: center;
+            border: 2px solid var(--border-color);
+            animation: modalPop 0.3s ease-out;
+        }
+
+        @keyframes modalPop {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-content h2 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .modal-content p {
+            color: var(--text-light);
+            margin-bottom: 20px;
+            font-size: 18px;
+        }
+
+        .modal-content .score {
+            font-size: 48px;
+            font-weight: bold;
+            color: var(--primary);
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .header h1 { font-size: 24px; }
+            .controls { gap: 8px; }
+            .btn { padding: 6px 12px; font-size: 13px; }
+            .score-display { font-size: 28px; }
+            .hint { font-size: 12px; padding: 6px 12px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎮 跳一跳</h1>
+    </div>
+
+    <div class="controls">
+        <a href="index.html" class="btn btn-back">← 返回</a>
+        <button class="btn btn-theme" id="btnTheme">🌙</button>
+        <button class="btn btn-new" id="btnNew">重新开始</button>
+    </div>
+
+    <div class="game-container">
+        <div class="score-display" id="scoreDisplay">0</div>
+        <canvas id="gameCanvas"></canvas>
+        <div class="power-bar" id="powerBar">
+            <div class="power-fill" id="powerFill"></div>
+        </div>
+        <div class="hint" id="hint">按住屏幕蓄力，松开跳跃</div>
+    </div>
+
+    <div class="modal" id="gameOverModal">
+        <div class="modal-content">
+            <h2>游戏结束</h2>
+            <div class="score" id="finalScore">0</div>
+            <p id="bestScore">最高分: 0</p>
+            <button class="btn btn-new" id="playAgain">再来一局</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        const CANVAS_WIDTH = Math.min(400, window.innerWidth - 40);
+        const CANVAS_HEIGHT = Math.min(600, window.innerHeight - 180);
+        canvas.width = CANVAS_WIDTH;
+        canvas.height = CANVAS_HEIGHT;
+        
+        let player = { x: 0, y: 0, vx: 0, vy: 0, width: 30, height: 50 };
+        let blocks = [];
+        let currentBlockIndex = 0;
+        let score = 0;
+        let bestScore = parseInt(localStorage.getItem('jump_best_score') || '0');
+        let gameState = 'ready';
+        let power = 0;
+        let isCharging = false;
+        let chargeStartTime = 0;
+        let cameraX = 0;
+        
+        const GRAVITY = 0.8;
+        const JUMP_POWER_MULTIPLIER = 0.15;
+        const MAX_POWER = 100;
+        const BLOCK_MIN_WIDTH = 60;
+        const BLOCK_MAX_WIDTH = 100;
+        const BLOCK_HEIGHT = 20;
+        const BLOCK_MIN_DISTANCE = 80;
+        const BLOCK_MAX_DISTANCE = 180;
+
+        function initGame() {
+            blocks = [];
+            score = 0;
+            currentBlockIndex = 0;
+            gameState = 'ready';
+            power = 0;
+            isCharging = false;
+            
+            const firstBlock = {
+                x: CANVAS_WIDTH / 2 - 40,
+                y: CANVAS_HEIGHT - 100,
+                width: 80,
+                height: BLOCK_HEIGHT,
+                color: getRandomColor()
+            };
+            blocks.push(firstBlock);
+            
+            for (let i = 0; i < 5; i++) {
+                addNewBlock();
+            }
+            
+            player.x = firstBlock.x + firstBlock.width / 2 - player.width / 2;
+            player.y = firstBlock.y - player.height;
+            player.vx = 0;
+            player.vy = 0;
+            
+            cameraX = 0;
+            
+            updateScoreDisplay();
+            document.getElementById('hint').style.display = 'block';
+            document.getElementById('powerBar').classList.remove('show');
+            document.getElementById('gameOverModal').classList.remove('show');
+        }
+
+        function getRandomColor() {
+            const colors = [
+                '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7',
+                '#DDA0DD', '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E9'
+            ];
+            return colors[Math.floor(Math.random() * colors.length)];
+        }
+
+        function addNewBlock() {
+            const lastBlock = blocks[blocks.length - 1];
+            const distance = BLOCK_MIN_DISTANCE + Math.random() * (BLOCK_MAX_DISTANCE - BLOCK_MIN_DISTANCE);
+            const width = BLOCK_MIN_WIDTH + Math.random() * (BLOCK_MAX_WIDTH - BLOCK_MIN_WIDTH);
+            
+            const newBlock = {
+                x: lastBlock.x + distance,
+                y: lastBlock.y,
+                width: width,
+                height: BLOCK_HEIGHT,
+                color: getRandomColor()
+            };
+            
+            blocks.push(newBlock);
+        }
+
+        function startCharge() {
+            if (gameState !== 'ready') return;
+            isCharging = true;
+            chargeStartTime = Date.now();
+            document.getElementById('powerBar').classList.add('show');
+            document.getElementById('hint').style.display = 'none';
+        }
+
+        function endCharge() {
+            if (!isCharging || gameState !== 'ready') return;
+            isCharging = false;
+            
+            const chargeTime = Date.now() - chargeStartTime;
+            power = Math.min(chargeTime / 10, MAX_POWER);
+            
+            document.getElementById('powerBar').classList.remove('show');
+            
+            jump();
+        }
+
+        function jump() {
+            gameState = 'jumping';
+            
+            const jumpPower = power * JUMP_POWER_MULTIPLIER;
+            
+            player.vx = jumpPower * 0.8;
+            player.vy = -8;
+            
+            power = 0;
+        }
+
+        function update() {
+            if (gameState === 'jumping') {
+                player.x += player.vx;
+                player.vy += GRAVITY;
+                player.y += player.vy;
+                
+                const landY = player.y + player.height;
+                let landed = false;
+                
+                for (let i = currentBlockIndex; i < blocks.length; i++) {
+                    const block = blocks[i];
+                    if (player.x + player.width > block.x && 
+                        player.x < block.x + block.width &&
+                        landY >= block.y && landY <= block.y + block.height + 10) {
+                        
+                        landed = true;
+                        player.y = block.y - player.height;
+                        player.vx = 0;
+                        player.vy = 0;
+                        
+                        if (i > currentBlockIndex) {
+                            score += (i - currentBlockIndex);
+                            currentBlockIndex = i;
+                            
+                            for (let j = 0; j < 3; j++) {
+                                addNewBlock();
+                            }
+                        }
+                        
+                        gameState = 'ready';
+                        updateScoreDisplay();
+                        break;
+                    }
+                }
+                
+                if (!landed && (player.y > CANVAS_HEIGHT || player.x > blocks[blocks.length - 1].x + 200)) {
+                    gameOver();
+                }
+            }
+            
+            if (isCharging) {
+                const chargeTime = Date.now() - chargeStartTime;
+                power = Math.min(chargeTime / 10, MAX_POWER);
+                document.getElementById('powerFill').style.width = power + '%';
+            }
+            
+            const targetBlock = blocks[currentBlockIndex];
+            const targetCameraX = targetBlock.x - CANVAS_WIDTH / 2 + targetBlock.width / 2;
+            
+            cameraX += (targetCameraX - cameraX) * 0.1;
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+            
+            ctx.save();
+            ctx.translate(-cameraX, 0);
+            
+            blocks.forEach((block, index) => {
+                ctx.fillStyle = block.color;
+                ctx.fillRect(block.x, block.y, block.width, block.height);
+                
+                ctx.fillStyle = 'rgba(0,0,0,0.1)';
+                ctx.fillRect(block.x + 5, block.y + block.height, block.width - 5, 10);
+                
+                ctx.fillStyle = 'rgba(255,255,255,0.3)';
+                ctx.fillRect(block.x, block.y, block.width, 5);
+            });
+            
+            ctx.save();
+            
+            let scaleX = 1;
+            let scaleY = 1;
+            let rotation = 0;
+            
+            if (gameState === 'ready' && isCharging) {
+                const squash = 1 - (power / MAX_POWER) * 0.3;
+                scaleX = 1 + (1 - squash) * 0.5;
+                scaleY = squash;
+            } else if (gameState === 'jumping') {
+                const jumpProgress = Math.min(1, Math.abs(player.vy) / 10);
+                scaleX = 1 - jumpProgress * 0.2;
+                scaleY = 1 + jumpProgress * 0.3;
+                rotation = player.vx * 0.02;
+            }
+            
+            const centerX = player.x + player.width / 2;
+            const centerY = player.y + player.height;
+            
+            ctx.translate(centerX, centerY);
+            ctx.rotate(rotation);
+            ctx.scale(scaleX, scaleY);
+            ctx.translate(-centerX, -centerY);
+            
+            ctx.fillStyle = 'rgba(0,0,0,0.2)';
+            ctx.beginPath();
+            ctx.ellipse(
+                player.x + player.width / 2,
+                player.y + player.height + 3,
+                player.width / 2 * scaleX,
+                4,
+                0, 0, Math.PI * 2
+            );
+            ctx.fill();
+            
+            ctx.fillStyle = '#4a5568';
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+            
+            ctx.fillStyle = '#2d3748';
+            ctx.fillRect(player.x + 5, player.y + 5, player.width - 10, 15);
+            
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.arc(player.x + 10, player.y + 12, 3, 0, Math.PI * 2);
+            ctx.arc(player.x + 20, player.y + 12, 3, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.restore();
+            
+            if (gameState === 'ready' && isCharging) {
+                ctx.fillStyle = 'rgba(255, 100, 100, 0.3)';
+                ctx.fillRect(player.x - 5, player.y - 5, player.width + 10, player.height + 10);
+            }
+            
+            if (gameState === 'ready') {
+                const arrowX = player.x + player.width + 20;
+                const arrowY = player.y + player.height / 2;
+                
+                ctx.strokeStyle = 'rgba(102, 126, 234, 0.8)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(player.x + player.width, arrowY);
+                ctx.lineTo(arrowX + 15, arrowY);
+                ctx.lineTo(arrowX + 5, arrowY - 10);
+                ctx.moveTo(arrowX + 15, arrowY);
+                ctx.lineTo(arrowX + 5, arrowY + 10);
+                ctx.stroke();
+            }
+            
+            ctx.restore();
+        }
+
+        function updateScoreDisplay() {
+            document.getElementById('scoreDisplay').textContent = score;
+        }
+
+        function gameOver() {
+            gameState = 'gameover';
+            
+            if (score > bestScore) {
+                bestScore = score;
+                localStorage.setItem('jump_best_score', bestScore.toString());
+            }
+            
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('bestScore').textContent = `最高分: ${bestScore}`;
+            document.getElementById('gameOverModal').classList.add('show');
+        }
+
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        canvas.addEventListener('mousedown', startCharge);
+        canvas.addEventListener('mouseup', endCharge);
+        canvas.addEventListener('touchstart', (e) => { e.preventDefault(); startCharge(); });
+        canvas.addEventListener('touchend', (e) => { e.preventDefault(); endCharge(); });
+
+        document.getElementById('btnNew').addEventListener('click', initGame);
+        document.getElementById('playAgain').addEventListener('click', initGame);
+
+        const savedTheme = localStorage.getItem('game_theme');
+        if (savedTheme === 'dark') {
+            document.documentElement.classList.add('dark-mode');
+            document.getElementById('btnTheme').textContent = '☀️';
+        }
+
+        document.getElementById('btnTheme').addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark-mode');
+            const isDark = document.documentElement.classList.contains('dark-mode');
+            document.getElementById('btnTheme').textContent = isDark ? '☀️' : '🌙';
+            localStorage.setItem('game_theme', isDark ? 'dark' : 'light');
+        });
+
+        initGame();
+        gameLoop();
+    </script>
+</body>
+</html>

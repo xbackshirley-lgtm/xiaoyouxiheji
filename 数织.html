@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>数织 - 小游戏合集</title>
+    <style>
+        :root {
+            --bg-color: #f0f4f8;
+            --primary: #667eea;
+            --primary-dark: #5a67d8;
+            --text-main: #2d3748;
+            --text-light: #718096;
+            --grid-line: #cbd5e0;
+            --grid-line-thick: #a0aec0;
+            --cross-color: #ef4444;
+            --question-color: #f59e0b;
+            --card-bg: #ffffff;
+            --hint-bg: #f8fafc;
+            --cell-size-large: 28px;
+            --cell-size-small: 22px;
+        }
+
+        :root.dark-mode {
+            --bg-color: #1a202c;
+            --primary: #7c3aed;
+            --primary-dark: #6d28d9;
+            --text-main: #e2e8f0;
+            --text-light: #a0aec0;
+            --grid-line: #4a5568;
+            --grid-line-thick: #718096;
+            --cross-color: #f87171;
+            --question-color: #fbbf24;
+            --card-bg: #2d3748;
+            --hint-bg: #1a202c;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 15px;
+            transition: background-color 0.3s;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            color: var(--primary-dark);
+            margin-bottom: 5px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 10px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-back { background: var(--text-light); color: white; text-decoration: none; }
+        .btn-theme { background: var(--text-light); color: white; }
+        .btn-new { background: var(--primary); color: white; }
+        .btn-clear { background: #ef4444; color: white; }
+        .btn-hint { background: #f59e0b; color: white; }
+        .btn-question { background: var(--card-bg); color: var(--text-light); border: 2px solid var(--grid-line); }
+        .btn-question.active { border-color: var(--question-color); color: var(--question-color); }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 10px;
+            font-size: 15px;
+        }
+
+        .stats span { color: var(--text-light); }
+
+        .settings-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            padding: 8px 15px;
+            background: var(--card-bg);
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .settings-toggle:hover { background: var(--hint-bg); }
+
+        .settings-toggle span {
+            font-size: 14px;
+            color: var(--text-main);
+        }
+
+        .settings-toggle .arrow {
+            transition: transform 0.3s;
+        }
+
+        .settings-toggle.expanded .arrow {
+            transform: rotate(180deg);
+        }
+
+        .settings-panel {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 15px;
+            padding: 15px;
+            background: var(--card-bg);
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .settings-panel.show { display: flex; }
+
+        .size-select, .difficulty-select {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .size-btn, .diff-btn {
+            padding: 6px 12px;
+            border: 2px solid var(--grid-line);
+            background: var(--card-bg);
+            color: var(--text-main);
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 12px;
+        }
+
+        .size-btn.active, .diff-btn.active {
+            border-color: var(--primary);
+            background: var(--primary);
+            color: white;
+        }
+
+        .game-wrapper {
+            flex: 1;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            min-height: 300px;
+            touch-action: none;
+        }
+
+        #gameContainer {
+            transform-origin: center center;
+            transition: transform 0.1s ease-out;
+        }
+
+        table {
+            border-collapse: collapse;
+            background: var(--card-bg);
+        }
+
+        th, td {
+            border: 1px solid var(--grid-line);
+            text-align: center;
+            vertical-align: middle;
+            font-size: 12px;
+            width: var(--cell-size);
+            height: var(--cell-size);
+            min-width: var(--cell-size);
+            min-height: var(--cell-size);
+            padding: 0;
+            user-select: none;
+            transition: border-color 0.3s;
+        }
+
+        .hint-top th, .hint-bottom th { background: var(--hint-bg); }
+        .hint-top th { vertical-align: bottom; padding-bottom: 3px; }
+        .hint-bottom th { vertical-align: top; padding-top: 3px; }
+        .hint-left, .hint-right { background: var(--hint-bg); white-space: nowrap; }
+        .hint-left { text-align: right; padding-right: 4px; }
+        .hint-right { text-align: left; padding-left: 4px; }
+        .corner { background: var(--hint-bg); }
+        .thick-right { border-right: 2px solid var(--grid-line-thick) !important; }
+        .thick-bottom { border-bottom: 2px solid var(--grid-line-thick) !important; }
+        .hint-num { display: block; line-height: 1.2; cursor: pointer; }
+        .hint-left .hint-num, .hint-right .hint-num { display: inline-block; margin: 0 2px; }
+        .hint-num.done { text-decoration: line-through; color: var(--text-light); opacity: 0.6; }
+        .cell { background: var(--card-bg); cursor: pointer; transition: background-color 0.15s; }
+        .cell.filled { background: var(--primary); border-color: var(--primary-dark); }
+        .cell.crossed, .cell.question { background: var(--card-bg); position: relative; }
+        .cell.crossed::after { content: '✕'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: var(--cross-color); font-weight: bold; font-size: 14px; }
+        .cell.question::after { content: '?'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: var(--question-color); font-size: 14px; font-weight: bold; }
+
+        @keyframes hintRipple {
+            0% { transform: scale(1); }
+            25% { transform: scale(1.15); }
+            50% { transform: scale(1); }
+            75% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .cell.hint-animate {
+            animation: hintRipple 0.6s ease-out;
+            z-index: 10;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .modal.show { display: flex; }
+
+        .modal-content {
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .modal-content h2 {
+            font-size: 32px;
+            margin-bottom: 10px;
+            color: var(--primary);
+        }
+
+        .modal-content p { color: var(--text-light); margin-bottom: 10px; }
+        .modal-content .new-record { color: var(--question-color); font-weight: bold; }
+
+        .records-panel {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            z-index: 15;
+            max-width: 280px;
+            display: none;
+        }
+
+        .records-panel.show { display: block; }
+        .records-panel h3 { margin: 0 0 10px 0; font-size: 14px; color: var(--primary); }
+        .records-panel h4 { margin: 10px 0 5px 0; font-size: 12px; color: var(--text-main); }
+        .records-panel table { font-size: 12px; width: 100%; }
+        .records-panel td, .records-panel th { border: none; padding: 4px 8px; background: transparent; }
+        .records-panel .stats-summary { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 8px; 
+            margin-bottom: 10px;
+            padding: 10px;
+            background: var(--bg-color);
+            border-radius: 8px;
+        }
+        .records-panel .stat-item { text-align: center; }
+        .records-panel .stat-value { font-size: 18px; font-weight: bold; color: var(--primary); }
+        .records-panel .stat-label { font-size: 11px; color: var(--text-light); }
+        .records-panel .tab-buttons { display: flex; gap: 5px; margin-bottom: 10px; }
+        .records-panel .tab-btn { 
+            flex: 1; 
+            padding: 5px; 
+            border: 1px solid var(--border-color); 
+            background: transparent;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+        }
+        .records-panel .tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .records-panel .tab-content { display: none; }
+        .records-panel .tab-content.active { display: block; }
+        .records-panel .clear-btn { 
+            width: 100%; 
+            margin-top: 10px; 
+            padding: 6px; 
+            background: #e53e3e; 
+            color: white; 
+            border: none; 
+            border-radius: 6px; 
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .instructions {
+            margin-top: 10px;
+            font-size: 12px;
+            color: var(--text-light);
+            text-align: center;
+        }
+
+        .saved-indicator {
+            font-size: 11px;
+            color: var(--text-light);
+            margin-left: 10px;
+        }
+
+        @media (max-width: 600px) {
+            .header h1 { font-size: 24px; }
+            .controls { gap: 6px; }
+            .btn { padding: 6px 12px; font-size: 12px; }
+            .stats { font-size: 14px; gap: 15px; }
+            .size-btn, .diff-btn { padding: 5px 10px; font-size: 11px; }
+            :root { --cell-size-large: 24px; --cell-size-small: 18px; }
+            th, td { font-size: 10px; }
+            .instructions { font-size: 11px; }
+        }
+
+        @media (max-width: 400px) {
+            .header h1 { font-size: 22px; }
+            .btn { padding: 5px 10px; font-size: 11px; }
+            :root { --cell-size-large: 20px; --cell-size-small: 16px; }
+        }
+
+        @media (min-width: 768px) {
+            :root { --cell-size-large: 30px; --cell-size-small: 24px; }
+            th, td { font-size: 13px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>🧩 数织</h1>
+    </div>
+
+    <div class="controls">
+        <a href="index.html" class="btn btn-back">← 返回</a>
+        <button class="btn btn-theme" id="btnTheme">🌙</button>
+        <button class="btn btn-new" id="btnNew">换一关</button>
+        <button class="btn btn-clear" id="btnClear">清空</button>
+        <button class="btn btn-hint" id="btnHint">💡 提示</button>
+        <button class="btn btn-question" id="btnQuestion">❓ 标记</button>
+        <button class="btn btn-new" id="btnRecords">📊 记录</button>
+    </div>
+
+    <div class="stats">
+        <span>⏱️ <strong id="timer">00:00</strong></span>
+        <span>🏆 <span id="recordBadge">--:--</span></span>
+        <span class="saved-indicator" id="savedIndicator"></span>
+    </div>
+
+    <div class="settings-toggle" id="settingsToggle">
+        <span>⚙️ 设置</span>
+        <span class="arrow">▼</span>
+    </div>
+
+    <div class="settings-panel" id="settingsPanel">
+        <div class="size-select" id="sizeSelect">
+            <button class="size-btn" data-size="5">5×5</button>
+            <button class="size-btn active" data-size="10">10×10</button>
+            <button class="size-btn" data-size="15">15×15</button>
+            <button class="size-btn" data-size="20">20×20</button>
+        </div>
+        <div class="difficulty-select">
+            <button class="diff-btn" data-diff="easy">简单</button>
+            <button class="diff-btn active" data-diff="normal">普通</button>
+            <button class="diff-btn" data-diff="hard">复杂</button>
+        </div>
+    </div>
+
+    <div class="game-wrapper" id="gameWrapper">
+        <div id="gameContainer"></div>
+    </div>
+
+    <p class="instructions">左键填充 | 右键打叉 | 滚轮缩放 | 双击重置</p>
+
+    <div class="records-panel" id="recordsPanel">
+        <h3>📊 游戏统计</h3>
+        <div class="stats-summary">
+            <div class="stat-item">
+                <div class="stat-value" id="totalGames">0</div>
+                <div class="stat-label">总游戏</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="totalWins">0</div>
+                <div class="stat-label">胜利</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="totalTime">0h</div>
+                <div class="stat-label">总时长</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="winRate">0%</div>
+                <div class="stat-label">胜率</div>
+            </div>
+        </div>
+        <div class="tab-buttons">
+            <button class="tab-btn active" data-tab="current">当前记录</button>
+            <button class="tab-btn" data-tab="best">最佳成绩</button>
+        </div>
+        <div class="tab-content active" id="currentRecords">
+            <h4 id="currentRecordTitle">10×10 普通</h4>
+            <table id="recordsTable"></table>
+        </div>
+        <div class="tab-content" id="bestRecords">
+            <table id="bestRecordsTable"></table>
+        </div>
+        <button class="clear-btn" id="clearRecords">🗑️ 清除所有记录</button>
+    </div>
+
+    <div class="modal" id="winModal">
+        <div class="modal-content">
+            <h2>🎉 太棒了！</h2>
+            <p>您成功解开了谜题！</p>
+            <p>用时: <strong id="finalTime">00:00</strong></p>
+            <p class="new-record" id="newRecordText" style="display:none;">🏆 新纪录！</p>
+            <button class="btn btn-new" onclick="initGame()">挑战下一关</button>
+        </div>
+    </div>
+
+<script>
+    let size = 10;
+    let solution = [], playerGrid = [];
+    let rowHints = [], colHints = [];
+    let isQuestionMode = false;
+    let difficulty = 'normal';
+    let timerInterval = null;
+    let startTime = 0;
+    let elapsedTime = 0;
+    let isGameWon = false;
+
+    const transformState = {
+        container: null,
+        scale: 1,
+        minScale: 0.3,
+        maxScale: 3,
+        
+        init() {
+            this.container = document.getElementById('gameContainer');
+        },
+        
+        apply() { 
+            if (this.container) {
+                this.container.style.transform = `scale(${this.scale})`; 
+            }
+        },
+        
+        reset() {
+            if (!this.container) return;
+            const table = this.container.querySelector('table');
+            if (!table) return;
+            
+            this.container.style.transform = 'none';
+            const rect = table.getBoundingClientRect();
+            const wrapper = document.getElementById('gameWrapper');
+            const wrapperRect = wrapper.getBoundingClientRect();
+            
+            const scaleX = wrapperRect.width / rect.width;
+            const scaleY = wrapperRect.height / rect.height;
+            
+            this.minScale = Math.min(scaleX, scaleY, 1) * 0.95;
+            this.scale = this.minScale;
+            this.apply();
+        },
+
+        zoom(factor) {
+            const newScale = Math.max(this.minScale, Math.min(this.maxScale, this.scale * factor));
+            if (newScale === this.scale) return;
+            this.scale = newScale;
+            this.apply();
+        }
+    };
+
+    const difficultySettings = {
+        easy: { density: 0.65, minFilled: 0.5 },
+        normal: { density: 0.55, minFilled: 0.4 },
+        hard: { density: 0.45, minFilled: 0.3 }
+    };
+
+    function saveGameState() {
+        if (isGameWon) return;
+        const state = {
+            size,
+            difficulty,
+            solution,
+            playerGrid,
+            rowHints,
+            colHints,
+            elapsedTime,
+            timestamp: Date.now()
+        };
+        localStorage.setItem('nonogram_game_state', JSON.stringify(state));
+        document.getElementById('savedIndicator').textContent = '💾 已保存';
+        setTimeout(() => {
+            document.getElementById('savedIndicator').textContent = '';
+        }, 2000);
+    }
+
+    function loadGameState() {
+        const saved = localStorage.getItem('nonogram_game_state');
+        if (!saved) return false;
+        
+        try {
+            const state = JSON.parse(saved);
+            if (state.size && state.solution && state.playerGrid) {
+                size = state.size;
+                difficulty = state.difficulty || 'normal';
+                solution = state.solution;
+                playerGrid = state.playerGrid;
+                rowHints = state.rowHints || [];
+                colHints = state.colHints || [];
+                elapsedTime = state.elapsedTime || 0;
+                
+                document.querySelectorAll('.size-btn').forEach(b => {
+                    b.classList.toggle('active', parseInt(b.dataset.size) === size);
+                });
+                document.querySelectorAll('.diff-btn').forEach(b => {
+                    b.classList.toggle('active', b.dataset.diff === difficulty);
+                });
+                
+                return true;
+            }
+        } catch (e) {
+            console.error('Failed to load game state:', e);
+        }
+        return false;
+    }
+
+    function clearGameState() {
+        localStorage.removeItem('nonogram_game_state');
+    }
+
+    function initGame(newGame = true) {
+        document.getElementById('winModal').classList.remove('show');
+        isGameWon = false;
+        
+        if (newGame) {
+            generatePuzzle();
+            elapsedTime = 0;
+            recordGameStart();
+        }
+        
+        renderGrid();
+        updateTimerDisplay();
+        
+        if (newGame) {
+            resetTimer();
+            startTimer();
+        } else {
+            startTimer();
+        }
+        
+        updateRecordBadge();
+        setTimeout(() => transformState.reset(), 50);
+    }
+
+    function generatePuzzle() {
+        solution = [];
+        playerGrid = [];
+        const settings = difficultySettings[difficulty];
+        
+        for (let i = 0; i < size; i++) {
+            let sRow = [], pRow = [];
+            for (let j = 0; j < size; j++) {
+                sRow.push(Math.random() < settings.density ? 1 : 0);
+                pRow.push(0);
+            }
+            solution.push(sRow);
+            playerGrid.push(pRow);
+        }
+
+        let filledCount = solution.flat().filter(c => c === 1).length;
+        let minFilled = Math.floor(size * size * settings.minFilled);
+        
+        while (filledCount < minFilled) {
+            let r = Math.floor(Math.random() * size);
+            let c = Math.floor(Math.random() * size);
+            if (solution[r][c] === 0) {
+                solution[r][c] = 1;
+                filledCount++;
+            }
+        }
+        
+        calculateHints();
+    }
+
+    function calculateHints() {
+        rowHints = [];
+        colHints = [];
+        
+        for (let i = 0; i < size; i++) {
+            let rowHint = [], count = 0;
+            for (let j = 0; j < size; j++) {
+                if (solution[i][j] === 1) count++;
+                else if (count > 0) { rowHint.push(count); count = 0; }
+            }
+            if (count > 0) rowHint.push(count);
+            rowHints.push(rowHint.length ? rowHint : [0]);
+        }
+        
+        for (let j = 0; j < size; j++) {
+            let colHint = [], count = 0;
+            for (let i = 0; i < size; i++) {
+                if (solution[i][j] === 1) count++;
+                else if (count > 0) { colHint.push(count); count = 0; }
+            }
+            if (count > 0) colHint.push(count);
+            colHints.push(colHint.length ? colHint : [0]);
+        }
+    }
+
+    function renderGrid() {
+        const cellSize = size > 15 ? 'var(--cell-size-small)' : 'var(--cell-size-large)';
+        let html = `<table id="nonogramTable" style="--cell-size: ${cellSize}">`;
+        html += `<tr class="hint-top"><th class="corner thick-bottom thick-right"></th>`;
+        for (let j = 0; j < size; j++) { 
+            let tR = (j % 5 === 4 && j !== size - 1) ? 'thick-right' : ''; 
+            html += `<th class="${tR} thick-bottom">${colHints[j].map((n, idx) => `<span class="hint-num hint-col-${j}-${idx}">${n}</span>`).join('')}</th>`; 
+        }
+        html += `<th class="corner thick-bottom"></th></tr>`;
+        for (let i = 0; i < size; i++) {
+            let tB = (i % 5 === 4 && i !== size - 1) ? 'thick-bottom' : '';
+            html += `<tr><th class="hint-left ${tB} thick-right">${rowHints[i].map((n, idx) => `<span class="hint-num hint-row-${i}-${idx}">${n}</span>`).join('')}</th>`;
+            for (let j = 0; j < size; j++) { 
+                let tR = (j % 5 === 4 && j !== size - 1) ? 'thick-right' : ''; 
+                let cellClass = 'cell';
+                if (playerGrid[i][j] === 1) cellClass += ' filled';
+                else if (playerGrid[i][j] === 2) cellClass += ' crossed';
+                else if (playerGrid[i][j] === 3) cellClass += ' question';
+                html += `<td class="${cellClass} ${tR} ${tB}" data-r="${i}" data-c="${j}"></td>`; 
+            }
+            html += `<th class="hint-right ${tB}">${rowHints[i].map((n, idx) => `<span class="hint-num hint-row-${i}-${idx}">${n}</span>`).join('')}</th></tr>`;
+        }
+        html += `<tr class="hint-bottom"><th class="corner thick-right"></th>`;
+        for (let j = 0; j < size; j++) { 
+            let tR = (j % 5 === 4 && j !== size - 1) ? 'thick-right' : ''; 
+            html += `<th class="${tR}">${colHints[j].map((n, idx) => `<span class="hint-num hint-col-${j}-${idx}">${n}</span>`).join('')}</th>`; 
+        }
+        html += `<th class="corner"></th></tr></table>`;
+        document.getElementById('gameContainer').innerHTML = html;
+        updateHintStrikethrough();
+    }
+
+    function updateHintStrikethrough() {
+        for (let i = 0; i < size; i++) {
+            let hintIdx = rowHints[i].length - 1;
+            let count = 0;
+            for (let j = size - 1; j >= 0; j--) {
+                if (playerGrid[i][j] === 1) count++;
+                else if (count > 0) {
+                    if (hintIdx >= 0 && count === rowHints[i][hintIdx]) {
+                        for (let k = 0; k <= hintIdx; k++) {
+                            document.querySelectorAll(`.hint-row-${i}-${k}`).forEach(el => el.classList.add('done'));
+                        }
+                    }
+                    hintIdx--;
+                    count = 0;
+                }
+            }
+            if (count > 0 && hintIdx >= 0 && count === rowHints[i][hintIdx]) {
+                for (let k = 0; k <= hintIdx; k++) {
+                    document.querySelectorAll(`.hint-row-${i}-${k}`).forEach(el => el.classList.add('done'));
+                }
+            }
+        }
+        
+        for (let j = 0; j < size; j++) {
+            let hintIdx = colHints[j].length - 1;
+            let count = 0;
+            for (let i = size - 1; i >= 0; i--) {
+                if (playerGrid[i][j] === 1) count++;
+                else if (count > 0) {
+                    if (hintIdx >= 0 && count === colHints[j][hintIdx]) {
+                        for (let k = 0; k <= hintIdx; k++) {
+                            document.querySelectorAll(`.hint-col-${j}-${k}`).forEach(el => el.classList.add('done'));
+                        }
+                    }
+                    hintIdx--;
+                    count = 0;
+                }
+            }
+            if (count > 0 && hintIdx >= 0 && count === colHints[j][hintIdx]) {
+                for (let k = 0; k <= hintIdx; k++) {
+                    document.querySelectorAll(`.hint-col-${j}-${k}`).forEach(el => el.classList.add('done'));
+                }
+            }
+        }
+    }
+
+    function getNextState(currentState, isRightClick = false) {
+        if (isRightClick) {
+            return currentState === 2 ? 0 : 2;
+        }
+        if (isQuestionMode) {
+            return currentState === 3 ? 0 : 3;
+        }
+        return currentState === 1 ? 0 : 1;
+    }
+
+    function applyState(cell, r, c, state) {
+        playerGrid[r][c] = state;
+        cell.className = 'cell';
+        if (state === 1) cell.classList.add('filled');
+        else if (state === 2) cell.classList.add('crossed');
+        else if (state === 3) cell.classList.add('question');
+        
+        if (c % 5 === 4 && c !== size - 1) cell.classList.add('thick-right');
+        if (r % 5 === 4 && r !== size - 1) cell.classList.add('thick-bottom');
+        
+        updateHintStrikethrough();
+        saveGameState();
+    }
+
+    function checkWin() {
+        if (!solution || !playerGrid || solution.length === 0 || playerGrid.length === 0) {
+            return false;
+        }
+        
+        for (let i = 0; i < size; i++) {
+            if (!solution[i] || !playerGrid[i]) {
+                return false;
+            }
+            for (let j = 0; j < size; j++) {
+                if (solution[i][j] === 1 && playerGrid[i][j] !== 1) {
+                    return false;
+                }
+            }
+        }
+        
+        isGameWon = true;
+        stopTimer();
+        clearGameState();
+        
+        const finalTimeEl = document.getElementById('finalTime');
+        finalTimeEl.textContent = formatTime(elapsedTime);
+        
+        if (saveRecord(elapsedTime)) {
+            document.getElementById('newRecordText').style.display = 'block';
+        } else {
+            document.getElementById('newRecordText').style.display = 'none';
+        }
+        
+        setTimeout(() => document.getElementById('winModal').classList.add('show'), 150);
+        return true;
+    }
+
+    function clearGrid() {
+        for (let i = 0; i < size; i++) {
+            for (let j = 0; j < size; j++) {
+                playerGrid[i][j] = 0;
+            }
+        }
+        renderGrid();
+        saveGameState();
+    }
+
+    function giveHint() {
+        let emptyCells = [];
+        for (let i = 0; i < size; i++) {
+            for (let j = 0; j < size; j++) {
+                if (solution[i][j] === 1 && playerGrid[i][j] !== 1) {
+                    emptyCells.push({ r: i, c: j });
+                }
+            }
+        }
+        
+        if (emptyCells.length === 0) return;
+        
+        const hint = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+        const cell = document.querySelector(`[data-r="${hint.r}"][data-c="${hint.c}"]`);
+        
+        applyState(cell, hint.r, hint.c, 1);
+        cell.classList.add('hint-animate');
+        setTimeout(() => cell.classList.remove('hint-animate'), 600);
+        
+        checkWin();
+    }
+
+    function startTimer() {
+        startTime = Date.now() - elapsedTime * 1000;
+        timerInterval = setInterval(() => {
+            elapsedTime = Math.floor((Date.now() - startTime) / 1000);
+            document.getElementById('timer').textContent = formatTime(elapsedTime);
+        }, 1000);
+    }
+
+    function stopTimer() {
+        if (timerInterval) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+    }
+
+    function resetTimer() {
+        stopTimer();
+        elapsedTime = 0;
+        document.getElementById('timer').textContent = '00:00';
+    }
+
+    function updateTimerDisplay() {
+        document.getElementById('timer').textContent = formatTime(elapsedTime);
+    }
+
+    function formatTime(seconds) {
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    function getStorageKey() {
+        return `nonogram_record_${size}_${difficulty}`;
+    }
+
+    function getStatsKey() {
+        return 'nonogram_stats';
+    }
+
+    function getStats() {
+        const saved = localStorage.getItem(getStatsKey());
+        if (saved) {
+            return JSON.parse(saved);
+        }
+        return {
+            totalGames: 0,
+            totalWins: 0,
+            totalTime: 0,
+            records: {}
+        };
+    }
+
+    function saveStats(stats) {
+        localStorage.setItem(getStatsKey(), JSON.stringify(stats));
+    }
+
+    function recordGameStart() {
+        const stats = getStats();
+        stats.totalGames++;
+        saveStats(stats);
+    }
+
+    function recordGameWin(time) {
+        const stats = getStats();
+        stats.totalWins++;
+        stats.totalTime += time;
+        
+        const key = `${size}_${difficulty}`;
+        if (!stats.records[key]) {
+            stats.records[key] = [];
+        }
+        stats.records[key].push({ time, date: new Date().toLocaleDateString() });
+        stats.records[key].sort((a, b) => a.time - b.time);
+        if (stats.records[key].length > 10) {
+            stats.records[key].length = 10;
+        }
+        
+        saveStats(stats);
+        updateStatsDisplay();
+    }
+
+    function updateStatsDisplay() {
+        const stats = getStats();
+        
+        document.getElementById('totalGames').textContent = stats.totalGames;
+        document.getElementById('totalWins').textContent = stats.totalWins;
+        
+        const hours = Math.floor(stats.totalTime / 3600);
+        const mins = Math.floor((stats.totalTime % 3600) / 60);
+        document.getElementById('totalTime').textContent = hours > 0 ? `${hours}h${mins}m` : `${mins}m`;
+        
+        const winRate = stats.totalGames > 0 ? Math.round((stats.totalWins / stats.totalGames) * 100) : 0;
+        document.getElementById('winRate').textContent = `${winRate}%`;
+    }
+
+    function saveRecord(time) {
+        const key = getStorageKey();
+        const records = JSON.parse(localStorage.getItem(key) || '[]');
+        
+        records.push({ time, date: new Date().toLocaleDateString() });
+        records.sort((a, b) => a.time - b.time);
+        
+        if (records.length > 10) records.length = 10;
+        localStorage.setItem(key, JSON.stringify(records));
+        
+        recordGameWin(time);
+        
+        const oldBest = records.length > 1 ? records[1].time : null;
+        updateRecordBadge();
+        return oldBest === null || time < oldBest;
+    }
+
+    function getRecord() {
+        const stats = getStats();
+        const key = `${size}_${difficulty}`;
+        return stats.records[key] && stats.records[key].length > 0 ? stats.records[key][0].time : null;
+    }
+
+    function updateRecordBadge() {
+        const record = getRecord();
+        document.getElementById('recordBadge').textContent = record ? formatTime(record) : '--:--';
+    }
+
+    function showRecords() {
+        const panel = document.getElementById('recordsPanel');
+        
+        updateStatsDisplay();
+        
+        const diffNames = { easy: '简单', normal: '普通', hard: '复杂' };
+        document.getElementById('currentRecordTitle').textContent = `${size}×${size} ${diffNames[difficulty]}`;
+        
+        const stats = getStats();
+        const key = `${size}_${difficulty}`;
+        const records = stats.records[key] || [];
+        
+        let html = '<tr><th>排名</th><th>用时</th><th>日期</th></tr>';
+        records.forEach((r, i) => {
+            html += `<tr><td>${i + 1}</td><td>${formatTime(r.time)}</td><td>${r.date}</td></tr>`;
+        });
+        document.getElementById('recordsTable').innerHTML = html || '<tr><td colspan="3">暂无记录</td></tr>';
+        
+        updateBestRecordsTable();
+        
+        panel.classList.toggle('show');
+    }
+
+    function updateBestRecordsTable() {
+        const stats = getStats();
+        const diffNames = { easy: '简单', normal: '普通', hard: '复杂' };
+        const sizes = [5, 10, 15, 20];
+        const diffs = ['easy', 'normal', 'hard'];
+        
+        let html = '<tr><th>尺寸</th><th>难度</th><th>最佳</th></tr>';
+        let hasRecords = false;
+        
+        sizes.forEach(s => {
+            diffs.forEach(d => {
+                const key = `${s}_${d}`;
+                const records = stats.records[key];
+                if (records && records.length > 0) {
+                    hasRecords = true;
+                    html += `<tr><td>${s}×${s}</td><td>${diffNames[d]}</td><td>${formatTime(records[0].time)}</td></tr>`;
+                }
+            });
+        });
+        
+        document.getElementById('bestRecordsTable').innerHTML = hasRecords ? html : '<tr><td colspan="3">暂无记录</td></tr>';
+    }
+
+    function clearAllRecords() {
+        if (confirm('确定要清除所有游戏记录吗？此操作不可撤销。')) {
+            localStorage.removeItem(getStatsKey());
+            const sizes = [5, 10, 15, 20];
+            const diffs = ['easy', 'normal', 'hard'];
+            sizes.forEach(s => {
+                diffs.forEach(d => {
+                    localStorage.removeItem(`nonogram_record_${s}_${d}`);
+                });
+            });
+            updateStatsDisplay();
+            updateRecordBadge();
+            showRecords();
+        }
+    }
+
+    let isDragging = false;
+    let lastCell = null;
+    let dragState = null;
+    let isRightDrag = false;
+
+    document.getElementById('gameContainer').addEventListener('mousedown', e => {
+        const cell = e.target.closest('.cell');
+        if (!cell) return;
+        
+        isDragging = true;
+        isRightDrag = e.button === 2;
+        const r = parseInt(cell.dataset.r);
+        const c = parseInt(cell.dataset.c);
+        dragState = getNextState(playerGrid[r][c], isRightDrag);
+        applyState(cell, r, c, dragState);
+        lastCell = cell;
+        checkWin();
+    });
+
+    document.addEventListener('mousemove', e => {
+        if (!isDragging) return;
+        const cell = e.target.closest('.cell');
+        if (cell && cell !== lastCell) {
+            const r = parseInt(cell.dataset.r);
+            const c = parseInt(cell.dataset.c);
+            applyState(cell, r, c, dragState);
+            lastCell = cell;
+            checkWin();
+        }
+    });
+
+    document.addEventListener('mouseup', () => {
+        isDragging = false;
+        lastCell = null;
+    });
+
+    document.getElementById('gameContainer').addEventListener('contextmenu', e => e.preventDefault());
+
+    document.getElementById('gameContainer').addEventListener('touchstart', e => {
+        const cell = e.target.closest('.cell');
+        if (!cell) return;
+        
+        isDragging = true;
+        const r = parseInt(cell.dataset.r);
+        const c = parseInt(cell.dataset.c);
+        dragState = getNextState(playerGrid[r][c], false);
+        applyState(cell, r, c, dragState);
+        lastCell = cell;
+        checkWin();
+    }, { passive: true });
+
+    document.getElementById('gameContainer').addEventListener('touchmove', e => {
+        if (!isDragging) return;
+        const touch = e.touches[0];
+        const cell = document.elementFromPoint(touch.clientX, touch.clientY);
+        if (cell && cell.classList.contains('cell') && cell !== lastCell) {
+            const r = parseInt(cell.dataset.r);
+            const c = parseInt(cell.dataset.c);
+            applyState(cell, r, c, dragState);
+            lastCell = cell;
+            checkWin();
+        }
+    }, { passive: true });
+
+    document.getElementById('gameContainer').addEventListener('touchend', () => {
+        isDragging = false;
+        lastCell = null;
+    });
+
+    document.getElementById('btnNew').addEventListener('click', () => {
+        clearGameState();
+        initGame(true);
+    });
+    document.getElementById('btnClear').addEventListener('click', clearGrid);
+    document.getElementById('btnHint').addEventListener('click', giveHint);
+    document.getElementById('btnRecords').addEventListener('click', showRecords);
+
+    document.getElementById('btnQuestion').addEventListener('click', function() {
+        isQuestionMode = !isQuestionMode;
+        this.classList.toggle('active', isQuestionMode);
+    });
+
+    document.querySelectorAll('.size-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            size = parseInt(this.dataset.size);
+            clearGameState();
+            initGame(true);
+        });
+    });
+
+    document.querySelectorAll('.diff-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            difficulty = this.dataset.diff;
+            clearGameState();
+            initGame(true);
+        });
+    });
+
+    document.getElementById('settingsToggle').addEventListener('click', function() {
+        this.classList.toggle('expanded');
+        document.getElementById('settingsPanel').classList.toggle('show');
+    });
+
+    document.addEventListener('click', e => {
+        const panel = document.getElementById('recordsPanel');
+        if (!panel.contains(e.target) && e.target.id !== 'btnRecords' && panel.classList.contains('show')) {
+            panel.classList.remove('show');
+        }
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.getElementById(this.dataset.tab + 'Records').classList.add('active');
+        });
+    });
+
+    document.getElementById('clearRecords').addEventListener('click', clearAllRecords);
+
+    const savedTheme = localStorage.getItem('game_theme');
+    if (savedTheme === 'dark') {
+        document.documentElement.classList.add('dark-mode');
+        document.getElementById('btnTheme').textContent = '☀️';
+    }
+
+    document.getElementById('btnTheme').addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark-mode');
+        const isDark = document.documentElement.classList.contains('dark-mode');
+        document.getElementById('btnTheme').textContent = isDark ? '☀️' : '🌙';
+        localStorage.setItem('game_theme', isDark ? 'dark' : 'light');
+    });
+
+    transformState.init();
+
+    let pointers = [];
+    let lastTap = 0;
+
+    function getDistance(p1, p2) {
+        return Math.hypot(p2.x - p1.x, p2.y - p1.y);
+    }
+
+    document.getElementById('gameWrapper').addEventListener('pointerdown', e => {
+        if (e.target.closest('.cell')) return;
+        pointers.push({ id: e.pointerId, x: e.clientX, y: e.clientY });
+    });
+
+    document.addEventListener('pointermove', e => {
+        const idx = pointers.findIndex(p => p.id === e.pointerId);
+        if (idx === -1) return;
+        
+        const oldPointers = [...pointers];
+        pointers[idx] = { id: e.pointerId, x: e.clientX, y: e.clientY };
+
+        if (pointers.length === 2) {
+            const oldDist = getDistance(oldPointers[0], oldPointers[1]);
+            const newDist = getDistance(pointers[0], pointers[1]);
+            if (oldDist > 0 && newDist > 0) {
+                transformState.zoom(newDist / oldDist);
+            }
+        }
+    });
+
+    document.addEventListener('pointerup', e => {
+        const now = Date.now();
+        if (now - lastTap < 300 && !e.target.closest('.cell')) {
+            transformState.reset();
+        }
+        lastTap = now;
+        pointers = pointers.filter(p => p.id !== e.pointerId);
+    });
+
+    document.addEventListener('pointercancel', e => {
+        pointers = pointers.filter(p => p.id !== e.pointerId);
+    });
+
+    document.getElementById('gameWrapper').addEventListener('wheel', e => {
+        e.preventDefault();
+        const factor = e.deltaY > 0 ? 0.9 : 1.1;
+        transformState.zoom(factor);
+    }, { passive: false });
+
+    window.addEventListener('resize', () => setTimeout(() => transformState.reset(), 50));
+
+    updateStatsDisplay();
+
+    if (loadGameState()) {
+        initGame(false);
+    } else {
+        initGame(true);
+    }
+</script>
+</body>
+</html>

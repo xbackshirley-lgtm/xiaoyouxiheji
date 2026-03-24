@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>合成大西瓜 - 小游戏合集</title>
+    <style>
+        :root {
+            --bg-color: #f0f4f8;
+            --panel-bg: #ffffff;
+            --text-main: #2d3748;
+            --text-light: #718096;
+            --primary: #667eea;
+            --primary-dark: #5a67d8;
+            --border-color: #cbd5e0;
+        }
+
+        :root.dark-mode {
+            --bg-color: #1a202c;
+            --panel-bg: #2d3748;
+            --text-main: #e2e8f0;
+            --text-light: #a0aec0;
+            --primary: #7c3aed;
+            --primary-dark: #6d28d9;
+            --border-color: #4a5568;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 15px;
+            transition: background-color 0.3s;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-new { background: var(--primary); color: white; }
+        .btn-back { background: var(--text-light); color: white; text-decoration: none; }
+        .btn-theme { background: var(--text-light); color: white; }
+
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+
+        .game-info {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+
+        .game-info span {
+            background: var(--panel-bg);
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 2px solid var(--border-color);
+        }
+
+        .game-container {
+            position: relative;
+            background: linear-gradient(180deg, #ffecd2 0%, #fcb69f 100%);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            border: 2px solid var(--border-color);
+        }
+
+        :root.dark-mode .game-container {
+            background: linear-gradient(180deg, #2d3748 0%, #1a202c 100%);
+        }
+
+        #gameCanvas {
+            display: block;
+        }
+
+        .next-fruit {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(255,255,255,0.9);
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .next-fruit span {
+            display: block;
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .danger-line {
+            position: absolute;
+            top: 80px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: rgba(255,0,0,0.5);
+            pointer-events: none;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .modal.show { display: flex; }
+
+        .modal-content {
+            background: var(--panel-bg);
+            padding: 30px 40px;
+            border-radius: 12px;
+            text-align: center;
+            border: 2px solid var(--border-color);
+            animation: modalPop 0.3s ease-out;
+        }
+
+        @keyframes modalPop {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-content h2 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .modal-content p {
+            color: var(--text-light);
+            margin-bottom: 20px;
+        }
+
+        .modal-content .score {
+            font-size: 48px;
+            font-weight: bold;
+            color: var(--primary);
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 600px) {
+            .header h1 { font-size: 24px; }
+            .controls { gap: 8px; }
+            .btn { padding: 6px 12px; font-size: 13px; }
+            .game-info { gap: 15px; font-size: 14px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🍉 合成大西瓜</h1>
+    </div>
+
+    <div class="controls">
+        <a href="index.html" class="btn btn-back">← 返回</a>
+        <button class="btn btn-theme" id="btnTheme">🌙</button>
+        <button class="btn btn-new" id="btnNew">重新开始</button>
+    </div>
+
+    <div class="game-info">
+        <span>分数: <strong id="scoreDisplay">0</strong></span>
+        <span>最高: <strong id="bestDisplay">0</strong></span>
+    </div>
+
+    <div class="game-container">
+        <canvas id="gameCanvas"></canvas>
+        <div class="danger-line"></div>
+        <div class="next-fruit">
+            <span>下一个</span>
+            <canvas id="nextCanvas" width="50" height="50"></canvas>
+        </div>
+    </div>
+
+    <div class="modal" id="gameOverModal">
+        <div class="modal-content">
+            <h2>游戏结束</h2>
+            <div class="score" id="finalScore">0</div>
+            <p id="bestScore">最高分: 0</p>
+            <button class="btn btn-new" id="playAgain">再来一局</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const nextCanvas = document.getElementById('nextCanvas');
+        const nextCtx = nextCanvas.getContext('2d');
+        
+        const CANVAS_WIDTH = Math.min(400, window.innerWidth - 40);
+        const CANVAS_HEIGHT = Math.min(550, window.innerHeight - 200);
+        canvas.width = CANVAS_WIDTH;
+        canvas.height = CANVAS_HEIGHT;
+        
+        const GRAVITY = 0.4;
+        const FRICTION = 0.99;
+        const BOUNCE = 0.6;
+        const DANGER_LINE = 100;
+        
+        const FRUITS = [
+            { name: '葡萄', radius: 20, color: '#9b59b6', emoji: '🍇' },
+            { name: '樱桃', radius: 26, color: '#c0392b', emoji: '🍒' },
+            { name: '橘子', radius: 32, color: '#f39c12', emoji: '🍊' },
+            { name: '柠檬', radius: 38, color: '#f1c40f', emoji: '🍋' },
+            { name: '猕猴桃', radius: 44, color: '#27ae60', emoji: '🥝' },
+            { name: '番茄', radius: 50, color: '#e74c3c', emoji: '🍅' },
+            { name: '桃子', radius: 56, color: '#fdcb6e', emoji: '🍑' },
+            { name: '苹果', radius: 62, color: '#ff6b6b', emoji: '🍎' },
+            { name: '梨', radius: 68, color: '#a8e063', emoji: '🍐' },
+            { name: '菠萝', radius: 74, color: '#f39c12', emoji: '🍍' },
+            { name: '西瓜', radius: 85, color: '#27ae60', emoji: '🍉' }
+        ];
+        
+        let fruits = [];
+        let score = 0;
+        let bestScore = parseInt(localStorage.getItem('watermelon_best') || '0');
+        let nextFruitType = 0;
+        let currentFruitType = 0;
+        let mouseX = CANVAS_WIDTH / 2;
+        let canDrop = true;
+        let gameOver = false;
+        let dangerTime = 0;
+        const DANGER_THRESHOLD = 120;
+        
+        function initGame() {
+            fruits = [];
+            score = 0;
+            gameOver = false;
+            canDrop = true;
+            dangerTime = 0;
+            currentFruitType = Math.floor(Math.random() * 5);
+            nextFruitType = Math.floor(Math.random() * 5);
+            
+            updateDisplay();
+            drawNextFruit();
+            document.getElementById('gameOverModal').classList.remove('show');
+        }
+        
+        function createFruit(x, y, type) {
+            return {
+                x: x,
+                y: y,
+                vx: 0,
+                vy: 0,
+                type: type,
+                radius: FRUITS[type].radius,
+                color: FRUITS[type].color,
+                emoji: FRUITS[type].emoji,
+                merged: false
+            };
+        }
+        
+        function dropFruit() {
+            if (!canDrop || gameOver) return;
+            
+            const fruit = createFruit(mouseX, 50, currentFruitType);
+            fruits.push(fruit);
+            
+            currentFruitType = nextFruitType;
+            nextFruitType = Math.floor(Math.random() * 5);
+            drawNextFruit();
+            
+            canDrop = false;
+            setTimeout(() => { canDrop = true; }, 500);
+        }
+        
+        function update() {
+            if (gameOver) return;
+            
+            fruits.forEach(fruit => {
+                fruit.vy += GRAVITY;
+                fruit.vx *= FRICTION;
+                fruit.vy *= FRICTION;
+                
+                if (Math.abs(fruit.vx) < 0.01) fruit.vx = 0;
+                if (Math.abs(fruit.vy) < 0.01 && fruit.y + fruit.radius >= CANVAS_HEIGHT - 1) fruit.vy = 0;
+                
+                fruit.x += fruit.vx;
+                fruit.y += fruit.vy;
+                
+                if (fruit.x - fruit.radius < 0) {
+                    fruit.x = fruit.radius;
+                    fruit.vx *= -BOUNCE;
+                }
+                if (fruit.x + fruit.radius > CANVAS_WIDTH) {
+                    fruit.x = CANVAS_WIDTH - fruit.radius;
+                    fruit.vx *= -BOUNCE;
+                }
+                if (fruit.y + fruit.radius > CANVAS_HEIGHT) {
+                    fruit.y = CANVAS_HEIGHT - fruit.radius;
+                    fruit.vy *= -BOUNCE;
+                }
+            });
+            
+            for (let iter = 0; iter < 3; iter++) {
+                for (let i = 0; i < fruits.length; i++) {
+                    for (let j = i + 1; j < fruits.length; j++) {
+                        const f1 = fruits[i];
+                        const f2 = fruits[j];
+                        
+                        if (f1.merged || f2.merged) continue;
+                        
+                        const dx = f2.x - f1.x;
+                        const dy = f2.y - f1.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        const collisionRadius1 = f1.radius * 1.05;
+                        const collisionRadius2 = f2.radius * 1.05;
+                        const minDist = collisionRadius1 + collisionRadius2;
+                        
+                        if (dist < minDist && dist > 0.1) {
+                            const nx = dx / dist;
+                            const ny = dy / dist;
+                            
+                            if (f1.type === f2.type && f1.type < FRUITS.length - 1) {
+                                f1.merged = true;
+                                f2.merged = true;
+                                
+                                const newType = f1.type + 1;
+                                const newFruit = createFruit(
+                                    (f1.x + f2.x) / 2,
+                                    (f1.y + f2.y) / 2,
+                                    newType
+                                );
+                                newFruit.vy = -5;
+                                fruits.push(newFruit);
+                                
+                                score += (newType + 1) * 10;
+                                if (newType === FRUITS.length - 1) {
+                                    score += 100;
+                                }
+                                updateDisplay();
+                                
+                                continue;
+                            }
+                            
+                            const overlap = minDist - dist;
+                            const pushX = nx * overlap * 0.3;
+                            const pushY = ny * overlap * 0.3;
+                            
+                            f1.x -= pushX;
+                            f1.y -= pushY;
+                            f2.x += pushX;
+                            f2.y += pushY;
+                            
+                            const relVx = f1.vx - f2.vx;
+                            const relVy = f1.vy - f2.vy;
+                            const relVn = relVx * nx + relVy * ny;
+                            
+                            if (relVn > 0) {
+                                const impulse = relVn * BOUNCE * 0.5;
+                                f1.vx -= impulse * nx;
+                                f1.vy -= impulse * ny;
+                                f2.vx += impulse * nx;
+                                f2.vy += impulse * ny;
+                            }
+                        }
+                    }
+                }
+            }
+            
+            fruits = fruits.filter(f => !f.merged);
+            
+            checkGameOver();
+        }
+        
+        function checkGameOver() {
+            let hasDanger = false;
+            for (const fruit of fruits) {
+                if (fruit.y - fruit.radius < DANGER_LINE) {
+                    hasDanger = true;
+                    break;
+                }
+            }
+            
+            if (hasDanger) {
+                dangerTime++;
+                if (dangerTime > DANGER_THRESHOLD) {
+                    gameOver = true;
+                    showGameOver();
+                }
+            } else {
+                dangerTime = 0;
+            }
+        }
+        
+        function showGameOver() {
+            if (score > bestScore) {
+                bestScore = score;
+                localStorage.setItem('watermelon_best', bestScore.toString());
+            }
+            
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('bestScore').textContent = `最高分: ${bestScore}`;
+            document.getElementById('gameOverModal').classList.add('show');
+        }
+        
+        function draw() {
+            ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+            
+            ctx.fillStyle = 'rgba(255, 0, 0, 0.1)';
+            ctx.fillRect(0, 0, CANVAS_WIDTH, DANGER_LINE);
+            
+            if (dangerTime > 0) {
+                const progress = dangerTime / DANGER_THRESHOLD;
+                ctx.fillStyle = `rgba(255, 0, 0, ${0.3 + progress * 0.5})`;
+                ctx.fillRect(0, 0, CANVAS_WIDTH * progress, DANGER_LINE);
+            }
+            
+            fruits.forEach(fruit => {
+                ctx.beginPath();
+                ctx.arc(fruit.x, fruit.y, fruit.radius, 0, Math.PI * 2);
+                
+                const gradient = ctx.createRadialGradient(
+                    fruit.x - fruit.radius * 0.3,
+                    fruit.y - fruit.radius * 0.3,
+                    0,
+                    fruit.x,
+                    fruit.y,
+                    fruit.radius
+                );
+                gradient.addColorStop(0, lightenColor(fruit.color, 30));
+                gradient.addColorStop(1, fruit.color);
+                ctx.fillStyle = gradient;
+                ctx.fill();
+                
+                ctx.strokeStyle = darkenColor(fruit.color, 20);
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                ctx.font = `${fruit.radius * 0.8}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(fruit.emoji, fruit.x, fruit.y);
+            });
+            
+            if (canDrop && !gameOver) {
+                ctx.beginPath();
+                ctx.arc(mouseX, 50, FRUITS[currentFruitType].radius, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(200, 200, 200, 0.5)';
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(100, 100, 100, 0.5)';
+                ctx.setLineDash([5, 5]);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                
+                ctx.font = `${FRUITS[currentFruitType].radius * 0.8}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+                ctx.fillText(FRUITS[currentFruitType].emoji, mouseX, 50);
+            }
+        }
+        
+        function drawNextFruit() {
+            nextCtx.clearRect(0, 0, 50, 50);
+            
+            const fruit = FRUITS[nextFruitType];
+            const scale = Math.min(40 / (fruit.radius * 2), 1);
+            const radius = fruit.radius * scale;
+            
+            nextCtx.beginPath();
+            nextCtx.arc(25, 25, radius, 0, Math.PI * 2);
+            nextCtx.fillStyle = fruit.color;
+            nextCtx.fill();
+            
+            nextCtx.font = `${radius * 1.2}px Arial`;
+            nextCtx.textAlign = 'center';
+            nextCtx.textBaseline = 'middle';
+            nextCtx.fillText(fruit.emoji, 25, 25);
+        }
+        
+        function lightenColor(color, percent) {
+            const num = parseInt(color.replace('#', ''), 16);
+            const amt = Math.round(2.55 * percent);
+            const R = Math.min(255, (num >> 16) + amt);
+            const G = Math.min(255, ((num >> 8) & 0x00FF) + amt);
+            const B = Math.min(255, (num & 0x0000FF) + amt);
+            return `#${(0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1)}`;
+        }
+        
+        function darkenColor(color, percent) {
+            const num = parseInt(color.replace('#', ''), 16);
+            const amt = Math.round(2.55 * percent);
+            const R = Math.max(0, (num >> 16) - amt);
+            const G = Math.max(0, ((num >> 8) & 0x00FF) - amt);
+            const B = Math.max(0, (num & 0x0000FF) - amt);
+            return `#${(0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1)}`;
+        }
+        
+        function updateDisplay() {
+            document.getElementById('scoreDisplay').textContent = score;
+            document.getElementById('bestDisplay').textContent = bestScore;
+        }
+        
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+        
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mouseX = e.clientX - rect.left;
+        });
+        
+        canvas.addEventListener('click', dropFruit);
+        
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            mouseX = e.touches[0].clientX - rect.left;
+        });
+        
+        canvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            dropFruit();
+        });
+        
+        document.getElementById('btnNew').addEventListener('click', initGame);
+        document.getElementById('playAgain').addEventListener('click', initGame);
+        
+        const savedTheme = localStorage.getItem('game_theme');
+        if (savedTheme === 'dark') {
+            document.documentElement.classList.add('dark-mode');
+            document.getElementById('btnTheme').textContent = '☀️';
+        }
+        
+        document.getElementById('btnTheme').addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark-mode');
+            const isDark = document.documentElement.classList.contains('dark-mode');
+            document.getElementById('btnTheme').textContent = isDark ? '☀️' : '🌙';
+            localStorage.setItem('game_theme', isDark ? 'dark' : 'light');
+        });
+        
+        initGame();
+        gameLoop();
+    </script>
+</body>
+</html>

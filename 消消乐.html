@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>消消乐 - 小游戏合集</title>
+    <style>
+        :root {
+            --bg-color: #f0f4f8;
+            --cell-bg: #ffffff;
+            --text-main: #2d3748;
+            --text-light: #718096;
+            --primary: #667eea;
+            --primary-dark: #5a67d8;
+            --border-color: #cbd5e0;
+        }
+
+        :root.dark-mode {
+            --bg-color: #1a202c;
+            --cell-bg: #2d3748;
+            --text-main: #e2e8f0;
+            --text-light: #a0aec0;
+            --primary: #7c3aed;
+            --primary-dark: #6d28d9;
+            --border-color: #4a5568;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 15px;
+            transition: background-color 0.3s;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 10px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-new { background: var(--primary); color: white; }
+        .btn-back { background: var(--text-light); color: white; text-decoration: none; }
+        .btn-theme { background: var(--text-light); color: white; }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .game-container {
+            background: var(--cell-bg);
+            padding: 10px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .grid {
+            display: grid;
+            gap: 6px;
+            position: relative;
+        }
+
+        .cell {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .cell-inner {
+            width: 100%;
+            height: 100%;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: inherit;
+            transition: transform 0.2s ease-out, opacity 0.2s ease-out;
+        }
+
+        .cell:hover .cell-inner {
+            transform: scale(1.08);
+        }
+
+        .cell.selected .cell-inner {
+            transform: scale(1.1);
+            box-shadow: 0 0 0 3px var(--primary), 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .cell.swap-left .cell-inner { animation: swapLeft 0.25s ease-in-out; }
+        .cell.swap-right .cell-inner { animation: swapRight 0.25s ease-in-out; }
+        .cell.swap-up .cell-inner { animation: swapUp 0.25s ease-in-out; }
+        .cell.swap-down .cell-inner { animation: swapDown 0.25s ease-in-out; }
+
+        @keyframes swapLeft {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(-56px); }
+        }
+        @keyframes swapRight {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(56px); }
+        }
+        @keyframes swapUp {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-56px); }
+        }
+        @keyframes swapDown {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(56px); }
+        }
+
+        .cell.matched .cell-inner {
+            animation: matched 0.35s ease-out forwards;
+        }
+
+        @keyframes matched {
+            0% { transform: scale(1); opacity: 1; }
+            30% { transform: scale(1.3); opacity: 0.8; }
+            100% { transform: scale(0); opacity: 0; }
+        }
+
+        .cell.falling .cell-inner {
+            animation: falling 0.3s ease-out;
+        }
+
+        @keyframes falling {
+            0% { transform: translateY(-60px); opacity: 0.5; }
+            60% { transform: translateY(5px); }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+
+        .cell.new-gem .cell-inner {
+            animation: newGem 0.35s ease-out;
+        }
+
+        @keyframes newGem {
+            0% { transform: scale(0) rotate(-180deg); opacity: 0; }
+            60% { transform: scale(1.2) rotate(10deg); }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .cell.shake .cell-inner {
+            animation: shake 0.3s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-6px); }
+            80% { transform: translateX(6px); }
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .modal.show { display: flex; }
+
+        .modal-content {
+            background: var(--bg-color);
+            padding: 40px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .modal-content h2 {
+            font-size: 32px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 500px) {
+            .cell { width: 42px; height: 42px; font-size: 24px; }
+            .header h1 { font-size: 24px; }
+            .controls { gap: 6px; }
+            .btn { padding: 6px 12px; font-size: 12px; }
+            .stats { font-size: 14px; gap: 15px; }
+            .grid { gap: 5px; }
+            @keyframes swapLeft { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-47px); } }
+            @keyframes swapRight { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(47px); } }
+            @keyframes swapUp { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-47px); } }
+            @keyframes swapDown { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(47px); } }
+        }
+
+        @media (max-width: 400px) {
+            .cell { width: 36px; height: 36px; font-size: 20px; }
+            .grid { gap: 4px; }
+            @keyframes swapLeft { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-40px); } }
+            @keyframes swapRight { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(40px); } }
+            @keyframes swapUp { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-40px); } }
+            @keyframes swapDown { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(40px); } }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>💎 消消乐</h1>
+    </div>
+
+    <div class="controls">
+        <a href="index.html" class="btn btn-back">← 返回</a>
+        <button class="btn btn-theme" id="btnTheme">🌙</button>
+        <button class="btn btn-new" id="btnNew">新游戏</button>
+    </div>
+
+    <div class="stats">
+        <div>⭐ 分数: <span id="score">0</span></div>
+        <div>🎯 步数: <span id="moves">0</span></div>
+    </div>
+
+    <div class="game-container">
+        <div class="grid" id="grid"></div>
+    </div>
+
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <h2 id="modalText">游戏结束!</h2>
+            <p id="modalScore"></p>
+            <button class="btn btn-new" onclick="initGame()">再来一局</button>
+        </div>
+    </div>
+
+    <script>
+        const GRID_SIZE = 8;
+        const GEMS = ['💎', '🔴', '🟢', '🔵', '🟡', '🟣', '🟠'];
+        const GEM_COLORS = ['#667eea', '#e53e3e', '#38a169', '#3182ce', '#d69e2e', '#805ad5', '#dd6b20'];
+
+        let grid = [];
+        let selected = null;
+        let score = 0;
+        let moves = 0;
+        let isAnimating = false;
+
+        function initGame() {
+            grid = [];
+            for (let i = 0; i < GRID_SIZE; i++) {
+                grid.push([]);
+                for (let j = 0; j < GRID_SIZE; j++) {
+                    grid[i].push(getRandomGem(i, j));
+                }
+            }
+
+            while (findMatches().length > 0) {
+                for (let i = 0; i < GRID_SIZE; i++) {
+                    for (let j = 0; j < GRID_SIZE; j++) {
+                        grid[i][j] = getRandomGem(i, j);
+                    }
+                }
+            }
+
+            selected = null;
+            score = 0;
+            moves = 0;
+            isAnimating = false;
+
+            document.getElementById('score').textContent = 0;
+            document.getElementById('moves').textContent = 0;
+            document.getElementById('modal').classList.remove('show');
+
+            render();
+        }
+
+        function getRandomGem(row, col) {
+            let gem;
+            do {
+                gem = Math.floor(Math.random() * GEMS.length);
+            } while (wouldMatch(row, col, gem));
+            return gem;
+        }
+
+        function wouldMatch(row, col, gem) {
+            if (col >= 2 && grid[row][col - 1] === gem && grid[row][col - 2] === gem) return true;
+            if (row >= 2 && grid[row - 1] && grid[row - 1][col] === gem && grid[row - 2] && grid[row - 2][col] === gem) return true;
+            return false;
+        }
+
+        function render(extraClasses = {}) {
+            const gridEl = document.getElementById('grid');
+            gridEl.style.gridTemplateColumns = `repeat(${GRID_SIZE}, 50px)`;
+            gridEl.innerHTML = '';
+
+            for (let i = 0; i < GRID_SIZE; i++) {
+                for (let j = 0; j < GRID_SIZE; j++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.dataset.r = i;
+                    cell.dataset.c = j;
+
+                    const inner = document.createElement('div');
+                    inner.className = 'cell-inner';
+                    inner.textContent = GEMS[grid[i][j]];
+                    inner.style.background = `linear-gradient(135deg, ${GEM_COLORS[grid[i][j]]}22, ${GEM_COLORS[grid[i][j]]}44)`;
+
+                    cell.appendChild(inner);
+
+                    if (selected && selected.r === i && selected.c === j) {
+                        cell.classList.add('selected');
+                    }
+
+                    const key = `${i},${j}`;
+                    if (extraClasses[key]) {
+                        cell.classList.add(extraClasses[key]);
+                    }
+
+                    gridEl.appendChild(cell);
+                }
+            }
+        }
+
+        function handleClick(r, c) {
+            if (isAnimating) return;
+
+            if (!selected) {
+                selected = { r, c };
+                render();
+                return;
+            }
+
+            if (selected.r === r && selected.c === c) {
+                selected = null;
+                render();
+                return;
+            }
+
+            const dr = Math.abs(selected.r - r);
+            const dc = Math.abs(selected.c - c);
+
+            if ((dr === 1 && dc === 0) || (dr === 0 && dc === 1)) {
+                swapGems(selected.r, selected.c, r, c);
+            } else {
+                selected = { r, c };
+                render();
+            }
+        }
+
+        function swapGems(r1, c1, r2, c2) {
+            isAnimating = true;
+
+            const extraClasses = {};
+            const dr = r2 - r1;
+            const dc = c2 - c1;
+
+            if (dc > 0) {
+                extraClasses[`${r1},${c1}`] = 'swap-right';
+                extraClasses[`${r2},${c2}`] = 'swap-left';
+            } else if (dc < 0) {
+                extraClasses[`${r1},${c1}`] = 'swap-left';
+                extraClasses[`${r2},${c2}`] = 'swap-right';
+            } else if (dr > 0) {
+                extraClasses[`${r1},${c1}`] = 'swap-down';
+                extraClasses[`${r2},${c2}`] = 'swap-up';
+            } else {
+                extraClasses[`${r1},${c1}`] = 'swap-up';
+                extraClasses[`${r2},${c2}`] = 'swap-down';
+            }
+
+            render(extraClasses);
+
+            setTimeout(() => {
+                [grid[r1][c1], grid[r2][c2]] = [grid[r2][c2], grid[r1][c1]];
+
+                const matches = findMatches();
+                if (matches.length === 0) {
+                    [grid[r1][c1], grid[r2][c2]] = [grid[r2][c2], grid[r1][c1]];
+
+                    const shakeClasses = {};
+                    shakeClasses[`${r1},${c1}`] = 'shake';
+                    shakeClasses[`${r2},${c2}`] = 'shake';
+                    render(shakeClasses);
+
+                    setTimeout(() => {
+                        isAnimating = false;
+                        selected = null;
+                        render();
+                    }, 300);
+                    return;
+                }
+
+                moves++;
+                document.getElementById('moves').textContent = moves;
+                selected = null;
+                render();
+
+                setTimeout(() => processMatches(), 50);
+            }, 250);
+        }
+
+        function findMatches() {
+            const matches = new Set();
+
+            for (let i = 0; i < GRID_SIZE; i++) {
+                for (let j = 0; j < GRID_SIZE - 2; j++) {
+                    if (grid[i][j] === grid[i][j + 1] && grid[i][j] === grid[i][j + 2]) {
+                        matches.add(`${i},${j}`);
+                        matches.add(`${i},${j + 1}`);
+                        matches.add(`${i},${j + 2}`);
+                    }
+                }
+            }
+
+            for (let j = 0; j < GRID_SIZE; j++) {
+                for (let i = 0; i < GRID_SIZE - 2; i++) {
+                    if (grid[i][j] === grid[i + 1][j] && grid[i][j] === grid[i + 2][j]) {
+                        matches.add(`${i},${j}`);
+                        matches.add(`${i + 1},${j}`);
+                        matches.add(`${i + 2},${j}`);
+                    }
+                }
+            }
+
+            return Array.from(matches).map(s => {
+                const [r, c] = s.split(',').map(Number);
+                return { r, c };
+            });
+        }
+
+        function processMatches() {
+            const matches = findMatches();
+            if (matches.length === 0) {
+                isAnimating = false;
+                return;
+            }
+
+            score += matches.length * 10;
+            document.getElementById('score').textContent = score;
+
+            const matchedClasses = {};
+            matches.forEach(({ r, c }) => {
+                matchedClasses[`${r},${c}`] = 'matched';
+            });
+            render(matchedClasses);
+
+            setTimeout(() => {
+                matches.forEach(({ r, c }) => {
+                    grid[r][c] = -1;
+                });
+
+                const fallingInfo = dropGems();
+                const newGems = fillGems();
+
+                const animClasses = {};
+                fallingInfo.forEach(({ r, c }) => {
+                    animClasses[`${r},${c}`] = 'falling';
+                });
+                newGems.forEach(({ r, c }) => {
+                    animClasses[`${r},${c}`] = 'new-gem';
+                });
+                render(animClasses);
+
+                setTimeout(() => processMatches(), 350);
+            }, 350);
+        }
+
+        function dropGems() {
+            const fallingInfo = [];
+            for (let j = 0; j < GRID_SIZE; j++) {
+                let emptyRow = GRID_SIZE - 1;
+                for (let i = GRID_SIZE - 1; i >= 0; i--) {
+                    if (grid[i][j] !== -1) {
+                        if (i !== emptyRow) {
+                            grid[emptyRow][j] = grid[i][j];
+                            grid[i][j] = -1;
+                            fallingInfo.push({ r: emptyRow, c: j });
+                        }
+                        emptyRow--;
+                    }
+                }
+            }
+            return fallingInfo;
+        }
+
+        function fillGems() {
+            const newGems = [];
+            for (let i = 0; i < GRID_SIZE; i++) {
+                for (let j = 0; j < GRID_SIZE; j++) {
+                    if (grid[i][j] === -1) {
+                        grid[i][j] = Math.floor(Math.random() * GEMS.length);
+                        newGems.push({ r: i, c: j });
+                    }
+                }
+            }
+            return newGems;
+        }
+
+        document.getElementById('grid').addEventListener('click', e => {
+            const cell = e.target.closest('.cell');
+            if (!cell) return;
+            handleClick(parseInt(cell.dataset.r), parseInt(cell.dataset.c));
+        });
+
+        let touchStart = null;
+
+        document.getElementById('grid').addEventListener('touchstart', e => {
+            const cell = e.target.closest('.cell');
+            if (!cell) return;
+            touchStart = {
+                r: parseInt(cell.dataset.r),
+                c: parseInt(cell.dataset.c),
+                x: e.touches[0].clientX,
+                y: e.touches[0].clientY
+            };
+        });
+
+        document.getElementById('grid').addEventListener('touchend', e => {
+            if (!touchStart || isAnimating) return;
+
+            const dx = e.changedTouches[0].clientX - touchStart.x;
+            const dy = e.changedTouches[0].clientY - touchStart.y;
+
+            if (Math.abs(dx) < 20 && Math.abs(dy) < 20) {
+                handleClick(touchStart.r, touchStart.c);
+            } else {
+                let r2 = touchStart.r;
+                let c2 = touchStart.c;
+
+                if (Math.abs(dx) > Math.abs(dy)) {
+                    c2 += dx > 0 ? 1 : -1;
+                } else {
+                    r2 += dy > 0 ? 1 : -1;
+                }
+
+                if (r2 >= 0 && r2 < GRID_SIZE && c2 >= 0 && c2 < GRID_SIZE) {
+                    selected = { r: touchStart.r, c: touchStart.c };
+                    swapGems(touchStart.r, touchStart.c, r2, c2);
+                }
+            }
+
+            touchStart = null;
+        });
+
+        document.getElementById('btnNew').addEventListener('click', initGame);
+
+        const savedTheme = localStorage.getItem('game_theme');
+        if (savedTheme === 'dark') {
+            document.documentElement.classList.add('dark-mode');
+            document.getElementById('btnTheme').textContent = '☀️';
+        }
+
+        document.getElementById('btnTheme').addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark-mode');
+            const isDark = document.documentElement.classList.contains('dark-mode');
+            document.getElementById('btnTheme').textContent = isDark ? '☀️' : '🌙';
+            localStorage.setItem('game_theme', isDark ? 'dark' : 'light');
+        });
+
+        initGame();
+    </script>
+</body>
+</html>

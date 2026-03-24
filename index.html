@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小游戏合集</title>
+    <style>
+        :root {
+            --bg-color: #f0f4f8;
+            --card-bg: #ffffff;
+            --text-main: #2d3748;
+            --text-light: #718096;
+            --primary: #667eea;
+            --primary-dark: #5a67d8;
+            --shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        :root.dark-mode {
+            --bg-color: #1a202c;
+            --card-bg: #2d3748;
+            --text-main: #e2e8f0;
+            --text-light: #a0aec0;
+            --primary: #7c3aed;
+            --primary-dark: #6d28d9;
+            --shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px;
+            transition: background-color 0.3s;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 42px;
+            color: var(--text-main);
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            color: var(--text-light);
+            font-size: 16px;
+        }
+
+        .theme-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: none;
+            background: var(--card-bg);
+            box-shadow: var(--shadow);
+            cursor: pointer;
+            font-size: 24px;
+            transition: all 0.3s;
+            z-index: 100;
+        }
+
+        .theme-toggle:hover {
+            transform: scale(1.1);
+        }
+
+        .games-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 15px;
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .game-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 16px 8px;
+            text-align: center;
+            box-shadow: var(--shadow);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            color: inherit;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .game-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--primary-dark));
+            transform: scaleX(0);
+            transition: transform 0.3s;
+        }
+
+        .game-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .game-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .game-icon {
+            font-size: 28px;
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        .game-card h2 {
+            font-size: 13px;
+            color: var(--text-main);
+            margin: 0;
+        }
+
+        .footer {
+            margin-top: 40px;
+            text-align: center;
+            color: var(--text-light);
+            font-size: 14px;
+        }
+
+        @media (max-width: 900px) {
+            .games-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        @media (max-width: 700px) {
+            .games-grid {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 12px;
+            }
+            .header h1 { font-size: 28px; }
+            .header p { font-size: 14px; }
+            .game-icon { font-size: 24px; }
+            .game-card h2 { font-size: 12px; }
+        }
+
+        @media (max-width: 480px) {
+            body { padding: 15px 10px; }
+            .header { margin-bottom: 20px; }
+            .header h1 { font-size: 24px; }
+            .games-grid { 
+                grid-template-columns: repeat(4, 1fr);
+                gap: 10px; 
+            }
+            .game-card { padding: 12px 6px; border-radius: 10px; }
+            .game-icon { font-size: 22px; margin-bottom: 4px; }
+            .game-card h2 { font-size: 11px; }
+            .theme-toggle { width: 40px; height: 40px; font-size: 18px; top: 10px; right: 10px; }
+            .footer { margin-top: 20px; font-size: 12px; }
+        }
+    </style>
+</head>
+<body>
+    <button class="theme-toggle" id="themeToggle">🌙</button>
+    
+    <div class="header">
+        <h1>🎮 小游戏合集</h1>
+        <p>选择一个游戏开始你的休闲时光</p>
+    </div>
+
+    <div class="games-grid">
+        <a href="数织.html" class="game-card">
+            <span class="game-icon">🧩</span>
+            <h2>数织</h2>
+        </a>
+
+        <a href="2048.html" class="game-card">
+            <span class="game-icon">🔢</span>
+            <h2>2048</h2>
+        </a>
+
+        <a href="扫雷.html" class="game-card">
+            <span class="game-icon">💣</span>
+            <h2>扫雷</h2>
+        </a>
+
+        <a href="数独.html" class="game-card">
+            <span class="game-icon">📊</span>
+            <h2>数独</h2>
+        </a>
+
+        <a href="俄罗斯方块.html" class="game-card">
+            <span class="game-icon">🧱</span>
+            <h2>俄罗斯方块</h2>
+        </a>
+
+        <a href="贪吃蛇.html" class="game-card">
+            <span class="game-icon">🐍</span>
+            <h2>贪吃蛇</h2>
+        </a>
+
+        <a href="连连看.html" class="game-card">
+            <span class="game-icon">🎯</span>
+            <h2>连连看</h2>
+        </a>
+
+        <a href="消消乐.html" class="game-card">
+            <span class="game-icon">💎</span>
+            <h2>消消乐</h2>
+        </a>
+
+        <a href="数字华容道.html" class="game-card">
+            <span class="game-icon">🔢</span>
+            <h2>数字华容道</h2>
+        </a>
+
+        <a href="打砖块.html" class="game-card">
+            <span class="game-icon">🏓</span>
+            <h2>打砖块</h2>
+        </a>
+
+        <a href="蜘蛛纸牌.html" class="game-card">
+            <span class="game-icon">🕷️</span>
+            <h2>蜘蛛纸牌</h2>
+        </a>
+
+        <a href="五子棋.html" class="game-card">
+            <span class="game-icon">⚫</span>
+            <h2>五子棋</h2>
+        </a>
+
+        <a href="跳一跳.html" class="game-card">
+            <span class="game-icon">🎮</span>
+            <h2>跳一跳</h2>
+        </a>
+
+        <a href="合成大西瓜.html" class="game-card">
+            <span class="game-icon">🍉</span>
+            <h2>合成大西瓜</h2>
+        </a>
+    </div>
+
+    <div class="footer">
+        <p>💡 提示：点击右上角切换深色模式</p>
+    </div>
+
+    <script>
+        const themeToggle = document.getElementById('themeToggle');
+        const savedTheme = localStorage.getItem('game_theme');
+        
+        if (savedTheme === 'dark') {
+            document.documentElement.classList.add('dark-mode');
+            themeToggle.textContent = '☀️';
+        }
+
+        themeToggle.addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark-mode');
+            const isDark = document.documentElement.classList.contains('dark-mode');
+            themeToggle.textContent = isDark ? '☀️' : '🌙';
+            localStorage.setItem('game_theme', isDark ? 'dark' : 'light');
+        });
+    </script>
+</body>
+</html>
