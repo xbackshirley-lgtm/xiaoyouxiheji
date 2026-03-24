@@ -37,6 +37,9 @@
             align-items: center;
             padding: 20px;
             transition: background-color 0.3s;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
         }
 
         .header {
@@ -202,24 +205,27 @@
         }
 
         @media (max-width: 600px) {
-            .game-wrapper { flex-direction: column; align-items: center; }
-            .side-panel { flex-direction: row; flex-wrap: wrap; justify-content: center; }
-            .mobile-controls { display: flex; align-items: center; }
-            #gameCanvas { width: 200px; height: 400px; }
-            .header h1 { font-size: 26px; }
-            .controls-top { gap: 8px; flex-wrap: wrap; justify-content: center; }
-            .btn { padding: 8px 14px; font-size: 13px; }
-            .panel-box { padding: 10px; min-width: 80px; }
-            .panel-box .value { font-size: 22px; }
+            body { padding: 10px; }
+            .game-wrapper { flex-direction: column; align-items: center; gap: 10px; }
+            .side-panel { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 10px; }
+            .mobile-controls { display: flex; align-items: center; margin-top: 10px; }
+            #gameCanvas { width: 180px; height: 360px; }
+            .header h1 { font-size: 24px; margin-bottom: 10px; }
+            .controls-top { gap: 6px; flex-wrap: wrap; justify-content: center; margin-bottom: 10px; }
+            .btn { padding: 6px 12px; font-size: 12px; }
+            .panel-box { padding: 8px 12px; min-width: auto; }
+            .panel-box h3 { font-size: 11px; margin-bottom: 5px; }
+            .panel-box .value { font-size: 20px; }
+            #nextCanvas { width: 60px; height: 60px; }
             .instructions { display: none; }
         }
 
         @media (max-width: 400px) {
-            #gameCanvas { width: 180px; height: 360px; }
-            .control-btn { width: 55px; height: 55px; font-size: 22px; }
-            .control-row { gap: 10px; }
-            .panel-box { min-width: 70px; padding: 8px; }
-            .panel-box h3 { font-size: 12px; }
+            #gameCanvas { width: 160px; height: 320px; }
+            .control-btn { width: 50px; height: 50px; font-size: 20px; }
+            .control-row { gap: 8px; }
+            .panel-box { padding: 6px 10px; }
+            .panel-box h3 { font-size: 10px; }
             .panel-box .value { font-size: 18px; }
         }
     </style>

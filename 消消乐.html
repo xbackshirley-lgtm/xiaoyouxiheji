@@ -37,6 +37,9 @@
             align-items: center;
             padding: 15px;
             transition: background-color 0.3s;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
         }
 
         .header {
@@ -79,6 +82,7 @@
         }
 
         .game-container {
+            touch-action: none;
             background: var(--cell-bg);
             padding: 10px;
             border-radius: 12px;

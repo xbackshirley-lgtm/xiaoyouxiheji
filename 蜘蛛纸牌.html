@@ -43,6 +43,9 @@
             padding: 10px;
             transition: background-color 0.3s;
             overflow-x: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
         }
 
         .header {
@@ -963,7 +966,10 @@
                     cardEl.className = 'card ' + (card.faceUp ? 'face-up' : 'face-down');
                     cardEl.dataset.index = index;
                     
-                    const offset = index * (card.faceUp ? 22 : 8);
+                    const isMobile = window.innerWidth <= 600;
+                    const faceUpOffset = isMobile ? 16 : 22;
+                    const faceDownOffset = isMobile ? 5 : 8;
+                    const offset = index * (card.faceUp ? faceUpOffset : faceDownOffset);
                     cardEl.style.top = offset + 'px';
                     cardEl.style.zIndex = index;
 

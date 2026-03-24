@@ -37,6 +37,9 @@
             align-items: center;
             padding: 15px;
             transition: background-color 0.3s;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
         }
 
         .header {
@@ -176,6 +179,10 @@
             user-select: none;
             box-shadow: 0 4px 8px rgba(0,0,0,0.15);
         }
+
+        .grid.size-3 .cell { width: 90px; height: 90px; font-size: 36px; }
+        .grid.size-4 .cell { width: 75px; height: 75px; font-size: 30px; }
+        .grid.size-5 .cell { width: 60px; height: 60px; font-size: 24px; }
 
         .cell:hover:not(.empty) {
             transform: scale(1.05);
@@ -347,7 +354,8 @@
 
         function render() {
             const gridEl = document.getElementById('grid');
-            gridEl.style.gridTemplateColumns = `repeat(${size}, 70px)`;
+            gridEl.className = `grid size-${size}`;
+            gridEl.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
             gridEl.innerHTML = '';
 
             for (let i = 0; i < size; i++) {

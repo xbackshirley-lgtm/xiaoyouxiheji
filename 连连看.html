@@ -37,6 +37,9 @@
             align-items: center;
             padding: 15px;
             transition: background-color 0.3s;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
         }
 
         .header {
@@ -160,6 +163,7 @@
         .grid {
             display: grid;
             gap: 4px;
+            max-width: calc(100vw - 40px);
         }
 
         .cell {
@@ -194,6 +198,10 @@
         .cell.selected .cell-inner {
             animation: selectedPulse 0.6s ease-in-out infinite;
         }
+
+        .grid.size-6 .cell { width: 50px; height: 50px; font-size: 26px; }
+        .grid.size-8 .cell { width: 42px; height: 42px; font-size: 22px; }
+        .grid.size-10 .cell { width: 34px; height: 34px; font-size: 18px; }
 
         @keyframes selectedPulse {
             0%, 100% { transform: scale(1.1); }
@@ -406,7 +414,8 @@
 
         function render(extraClasses = {}) {
             const gridEl = document.getElementById('grid');
-            gridEl.style.gridTemplateColumns = `repeat(${cols}, 45px)`;
+            gridEl.className = `grid size-${cols}`;
+            gridEl.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
             gridEl.innerHTML = '';
 
             for (let i = 0; i < rows; i++) {

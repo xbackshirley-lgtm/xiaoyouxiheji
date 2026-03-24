@@ -47,6 +47,9 @@
             align-items: center;
             padding: 15px;
             transition: background-color 0.3s;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
         }
 
         .header {
@@ -985,6 +988,9 @@
     let lastCell = null;
     let dragState = null;
     let isRightDrag = false;
+    let touchStartTime = 0;
+    let touchStartCell = null;
+    let longPressTimer = null;
 
     document.getElementById('gameContainer').addEventListener('mousedown', e => {
         const cell = e.target.closest('.cell');
@@ -1023,31 +1029,62 @@
         const cell = e.target.closest('.cell');
         if (!cell) return;
         
-        isDragging = true;
-        const r = parseInt(cell.dataset.r);
-        const c = parseInt(cell.dataset.c);
-        dragState = getNextState(playerGrid[r][c], false);
-        applyState(cell, r, c, dragState);
-        lastCell = cell;
-        checkWin();
-    }, { passive: true });
+        e.preventDefault();
+        touchStartTime = Date.now();
+        touchStartCell = cell;
+        
+        longPressTimer = setTimeout(() => {
+            if (touchStartCell) {
+                const r = parseInt(touchStartCell.dataset.r);
+                const c = parseInt(touchStartCell.dataset.c);
+                dragState = getNextState(playerGrid[r][c], true);
+                applyState(touchStartCell, r, c, dragState);
+                checkWin();
+            }
+        }, 500);
+    }, { passive: false });
 
     document.getElementById('gameContainer').addEventListener('touchmove', e => {
-        if (!isDragging) return;
+        if (longPressTimer) {
+            clearTimeout(longPressTimer);
+            longPressTimer = null;
+        }
+        if (!touchStartCell) return;
+        e.preventDefault();
         const touch = e.touches[0];
         const cell = document.elementFromPoint(touch.clientX, touch.clientY);
         if (cell && cell.classList.contains('cell') && cell !== lastCell) {
+            if (!isDragging) {
+                isDragging = true;
+                const r = parseInt(cell.dataset.r);
+                const c = parseInt(cell.dataset.c);
+                dragState = getNextState(playerGrid[r][c], false);
+            }
             const r = parseInt(cell.dataset.r);
             const c = parseInt(cell.dataset.c);
             applyState(cell, r, c, dragState);
             lastCell = cell;
             checkWin();
         }
-    }, { passive: true });
+    }, { passive: false });
 
-    document.getElementById('gameContainer').addEventListener('touchend', () => {
+    document.getElementById('gameContainer').addEventListener('touchend', e => {
+        if (longPressTimer) {
+            clearTimeout(longPressTimer);
+            longPressTimer = null;
+        }
+        if (touchStartCell && Date.now() - touchStartTime < 500) {
+            const r = parseInt(touchStartCell.dataset.r);
+            const c = parseInt(touchStartCell.dataset.c);
+            if (!isDragging) {
+                dragState = getNextState(playerGrid[r][c], false);
+                applyState(touchStartCell, r, c, dragState);
+                checkWin();
+            }
+        }
         isDragging = false;
         lastCell = null;
+        touchStartCell = null;
     });
 
     document.getElementById('btnNew').addEventListener('click', () => {
