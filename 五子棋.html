@@ -343,6 +343,7 @@
             history = [];
             moves = 0;
             isAiThinking = false;
+            document.getElementById('winModal').classList.remove('show');
             
             const maxSize = Math.min(window.innerWidth - 50, 580);
             cellSize = Math.floor((maxSize - padding * 2) / (BOARD_SIZE - 1));
@@ -501,6 +502,11 @@
                 showWinModal();
                 return;
             }
+
+            if (isBoardFull()) {
+                showDrawModal();
+                return;
+            }
             
             currentPlayer = currentPlayer === 1 ? 2 : 1;
             updatePlayerIndicator();
@@ -583,6 +589,22 @@
             document.getElementById('timer').textContent = `${minutes}:${seconds}`;
         }
 
+        function isBoardFull() {
+            return board.every(row => row.every(cell => cell !== 0));
+        }
+
+        function showDrawModal() {
+            gameOver = true;
+            clearInterval(timerInterval);
+            document.getElementById('winnerText').textContent = '🤝 平局!';
+            document.getElementById('winnerText').className = '';
+            const elapsed = Math.floor((Date.now() - startTime) / 1000);
+            const minutes = Math.floor(elapsed / 60).toString().padStart(2, '0');
+            const seconds = (elapsed % 60).toString().padStart(2, '0');
+            document.getElementById('winStats').textContent = `共 ${moves} 步，用时 ${minutes}:${seconds}`;
+            document.getElementById('winModal').classList.add('show');
+        }
+
         function showWinModal() {
             const winner = currentPlayer === 1 ? '黑棋' : '白棋';
             const winnerClass = currentPlayer === 1 ? 'winner-black' : 'winner-white';
@@ -618,6 +640,12 @@
                         isAiThinking = false;
                         return;
                     }
+
+                    if (isBoardFull()) {
+                        isAiThinking = false;
+                        showDrawModal();
+                        return;
+                    }
                     
                     currentPlayer = 1;
                     updatePlayerIndicator();
@@ -640,7 +668,13 @@
             }
             
             if (candidates.length === 0) {
-                return [Math.floor(BOARD_SIZE / 2), Math.floor(BOARD_SIZE / 2)];
+                // 没有相邻棋子时选第一空位，避免覆盖已有棋子
+                for (let y = 0; y < BOARD_SIZE; y++) {
+                    for (let x = 0; x < BOARD_SIZE; x++) {
+                        if (board[y][x] === 0) return [x, y];
+                    }
+                }
+                return null;
             }
             
             candidates.sort((a, b) => b.score - a.score);

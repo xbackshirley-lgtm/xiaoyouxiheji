@@ -300,6 +300,7 @@
             updateScoreDisplay();
             document.getElementById('hint').style.display = 'block';
             document.getElementById('powerBar').classList.remove('show');
+            document.getElementById('powerFill').style.width = '0%';
             document.getElementById('gameOverModal').classList.remove('show');
         }
 
@@ -358,11 +359,11 @@
             power = 0;
         }
 
-        function update() {
+        function update(delta = 1) {
             if (gameState === 'jumping') {
-                player.x += player.vx;
-                player.vy += GRAVITY;
-                player.y += player.vy;
+                player.x += player.vx * delta;
+                player.vy += GRAVITY * delta;
+                player.y += player.vy * delta;
                 
                 const landY = player.y + player.height;
                 let landed = false;
@@ -517,16 +518,25 @@
             document.getElementById('gameOverModal').classList.add('show');
         }
 
-        function gameLoop() {
-            update();
+        let lastFrameTime = 0;
+        function gameLoop(timestamp) {
+            if (!lastFrameTime) lastFrameTime = timestamp;
+            // 以 60fps 为基准做帧率归一化，避免高刷新率下游戏变快
+            const delta = Math.min((timestamp - lastFrameTime) / 16.6667, 2.5);
+            lastFrameTime = timestamp;
+            update(delta);
             draw();
             requestAnimationFrame(gameLoop);
         }
 
         canvas.addEventListener('mousedown', startCharge);
         canvas.addEventListener('mouseup', endCharge);
+        // 鼠标/手指移出画布后松开也能正常结束蓄力
+        window.addEventListener('mouseup', endCharge);
         canvas.addEventListener('touchstart', (e) => { e.preventDefault(); startCharge(); });
         canvas.addEventListener('touchend', (e) => { e.preventDefault(); endCharge(); });
+        window.addEventListener('touchend', endCharge);
+        window.addEventListener('touchcancel', endCharge);
 
         document.getElementById('btnNew').addEventListener('click', initGame);
         document.getElementById('playAgain').addEventListener('click', initGame);
@@ -545,7 +555,7 @@
         });
 
         initGame();
-        gameLoop();
+        requestAnimationFrame(gameLoop);
     </script>
 </body>
 </html>

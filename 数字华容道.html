@@ -303,6 +303,7 @@
         let timerInterval = null;
         let time = 0;
         let gameStarted = false;
+        let isSolved = false;
 
         function initGame() {
             grid = [];
@@ -320,6 +321,7 @@
             moves = 0;
             time = 0;
             gameStarted = false;
+            isSolved = false;
 
             clearInterval(timerInterval);
             timerInterval = null;
@@ -387,7 +389,7 @@
         }
 
         function move(r, c) {
-            if (!isMovable(r, c)) return;
+            if (isSolved || !isMovable(r, c)) return;
 
             if (!gameStarted) {
                 gameStarted = true;
@@ -409,7 +411,10 @@
             render();
 
             if (checkWin()) {
+                isSolved = true;
+                gameStarted = false;
                 clearInterval(timerInterval);
+                timerInterval = null;
                 setTimeout(() => {
                     document.getElementById('modalInfo').textContent = `用时: ${document.getElementById('timer').textContent} | 步数: ${moves}`;
                     document.getElementById('modal').classList.add('show');
@@ -455,16 +460,6 @@
         });
 
         document.addEventListener('keydown', e => {
-            if (!gameStarted && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
-                gameStarted = true;
-                timerInterval = setInterval(() => {
-                    time++;
-                    const mins = Math.floor(time / 60).toString().padStart(2, '0');
-                    const secs = (time % 60).toString().padStart(2, '0');
-                    document.getElementById('timer').textContent = `${mins}:${secs}`;
-                }, 1000);
-            }
-
             let targetR = emptyPos.r;
             let targetC = emptyPos.c;
 

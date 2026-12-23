@@ -414,7 +414,8 @@
                 'right': 'left'
             };
 
-            const currentDir = direction.y === -1 ? 'up' : direction.y === 1 ? 'down' : direction.x === -1 ? 'left' : 'right';
+            // 用待生效的方向判断，避免同一节拍内连续按键导致反向
+            const currentDir = nextDirection.y === -1 ? 'up' : nextDirection.y === 1 ? 'down' : nextDirection.x === -1 ? 'left' : 'right';
             
             if (opposites[newDir] === currentDir) return;
 

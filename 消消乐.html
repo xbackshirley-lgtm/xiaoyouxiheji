@@ -291,7 +291,7 @@
                 }
             }
 
-            while (findMatches().length > 0) {
+            while (findMatches().length > 0 || !hasPossibleMove()) {
                 for (let i = 0; i < GRID_SIZE; i++) {
                     for (let j = 0; j < GRID_SIZE; j++) {
                         grid[i][j] = getRandomGem(i, j);
@@ -465,9 +465,50 @@
             });
         }
 
+        function hasPossibleMove() {
+            for (let i = 0; i < GRID_SIZE; i++) {
+                for (let j = 0; j < GRID_SIZE; j++) {
+                    if (j < GRID_SIZE - 1) {
+                        [grid[i][j], grid[i][j + 1]] = [grid[i][j + 1], grid[i][j]];
+                        const ok = findMatches().length > 0;
+                        [grid[i][j], grid[i][j + 1]] = [grid[i][j + 1], grid[i][j]];
+                        if (ok) return true;
+                    }
+                    if (i < GRID_SIZE - 1) {
+                        [grid[i][j], grid[i + 1][j]] = [grid[i + 1][j], grid[i][j]];
+                        const ok = findMatches().length > 0;
+                        [grid[i][j], grid[i + 1][j]] = [grid[i + 1][j], grid[i][j]];
+                        if (ok) return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        function shuffleBoard() {
+            for (let attempt = 0; attempt < 50; attempt++) {
+                const gems = grid.flat();
+                for (let i = gems.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [gems[i], gems[j]] = [gems[j], gems[i]];
+                }
+                for (let i = 0; i < GRID_SIZE; i++) {
+                    for (let j = 0; j < GRID_SIZE; j++) {
+                        grid[i][j] = gems[i * GRID_SIZE + j];
+                    }
+                }
+                if (findMatches().length === 0 && hasPossibleMove()) break;
+            }
+        }
+
         function processMatches() {
             const matches = findMatches();
             if (matches.length === 0) {
+                // 没有可消除的组合时，尝试洗牌以免死局
+                if (!hasPossibleMove()) {
+                    shuffleBoard();
+                    render();
+                }
                 isAnimating = false;
                 return;
             }

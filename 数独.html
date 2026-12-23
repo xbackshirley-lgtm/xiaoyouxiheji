@@ -399,25 +399,86 @@
         function generatePuzzle() {
             solution = Array(9).fill(null).map(() => Array(9).fill(0));
             solveSudoku(solution);
-            
-            grid = solution.map(row => row.map(val => ({
-                value: val,
-                fixed: true,
-                notes: new Set(),
-                error: false
-            })));
+
+            // 逐格挖空，每挖一格都验证题目仍只有唯一解
+            const puzzle = solution.map(row => [...row]);
+            const positions = [];
+            for (let r = 0; r < 9; r++) {
+                for (let c = 0; c < 9; c++) {
+                    positions.push([r, c]);
+                }
+            }
+            shuffle(positions);
 
             const cellsToRemove = difficulties[difficulty];
             let removed = 0;
-            while (removed < cellsToRemove) {
-                const r = Math.floor(Math.random() * 9);
-                const c = Math.floor(Math.random() * 9);
-                if (grid[r][c].fixed) {
-                    grid[r][c].value = 0;
-                    grid[r][c].fixed = false;
+            for (const [r, c] of positions) {
+                if (removed >= cellsToRemove) break;
+                const backup = puzzle[r][c];
+                puzzle[r][c] = 0;
+                if (countSolutions(puzzle.map(row => [...row]), 2) === 1) {
                     removed++;
+                } else {
+                    puzzle[r][c] = backup;
                 }
             }
+
+            grid = puzzle.map(row => row.map(val => ({
+                value: val,
+                fixed: val !== 0,
+                notes: new Set(),
+                error: false
+            })));
+        }
+
+        function candidatesFor(board, row, col) {
+            const used = new Set();
+            for (let i = 0; i < 9; i++) {
+                used.add(board[row][i]);
+                used.add(board[i][col]);
+            }
+            const boxRow = Math.floor(row / 3) * 3;
+            const boxCol = Math.floor(col / 3) * 3;
+            for (let i = 0; i < 3; i++) {
+                for (let j = 0; j < 3; j++) {
+                    used.add(board[boxRow + i][boxCol + j]);
+                }
+            }
+            const candidates = [];
+            for (let n = 1; n <= 9; n++) {
+                if (!used.has(n)) candidates.push(n);
+            }
+            return candidates;
+        }
+
+        // 统计解的数量，最多计到 limit 个即返回
+        function countSolutions(board, limit = 2) {
+            let bestR = -1, bestC = -1, bestCands = null;
+
+            for (let r = 0; r < 9; r++) {
+                for (let c = 0; c < 9; c++) {
+                    if (board[r][c] !== 0) continue;
+                    const cands = candidatesFor(board, r, c);
+                    if (cands.length === 0) return 0;
+                    if (bestCands === null || cands.length < bestCands.length) {
+                        bestR = r;
+                        bestC = c;
+                        bestCands = cands;
+                    }
+                }
+                if (bestCands && bestCands.length === 1) break;
+            }
+
+            if (bestCands === null) return 1;
+
+            let count = 0;
+            for (const num of bestCands) {
+                board[bestR][bestC] = num;
+                count += countSolutions(board, limit - count);
+                board[bestR][bestC] = 0;
+                if (count >= limit) break;
+            }
+            return count;
         }
 
         function solveSudoku(board) {

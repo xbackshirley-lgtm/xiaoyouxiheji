@@ -491,6 +491,7 @@
             if (r1 !== r2 && c1 !== c2) return false;
 
             if (r1 === r2) {
+                if (r1 < 0 || r1 >= rows) return true; // 网格外没有障碍
                 const minC = Math.min(c1, c2);
                 const maxC = Math.max(c1, c2);
                 for (let c = minC + 1; c < maxC; c++) {
@@ -500,6 +501,7 @@
             }
 
             if (c1 === c2) {
+                if (c1 < 0 || c1 >= cols) return true; // 网格外没有障碍
                 const minR = Math.min(r1, r2);
                 const maxR = Math.max(r1, r2);
                 for (let r = minR + 1; r < maxR; r++) {

@@ -173,6 +173,20 @@
             touch-action: none;
         }
 
+        #dragCounter {
+            position: fixed;
+            background: var(--primary);
+            color: #fff;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            pointer-events: none;
+            z-index: 1000;
+            display: none;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
         #gameContainer {
             transform-origin: center center;
             transition: transform 0.1s ease-out;
@@ -206,9 +220,10 @@
         .corner { background: var(--hint-bg); }
         .thick-right { border-right: 2px solid var(--grid-line-thick) !important; }
         .thick-bottom { border-bottom: 2px solid var(--grid-line-thick) !important; }
-        .hint-num { display: block; line-height: 1.2; cursor: pointer; }
+        .hint-num { display: block; line-height: 1.2; cursor: pointer; padding: 1px 3px; border-radius: 3px; transition: all 0.2s; }
         .hint-left .hint-num, .hint-right .hint-num { display: inline-block; margin: 0 2px; }
-        .hint-num.done { text-decoration: line-through; color: var(--text-light); opacity: 0.6; }
+        .hint-num.done { background: var(--primary); color: #fff; font-weight: bold; }
+        .hint-num:hover { background: rgba(102, 126, 234, 0.2); }
         .cell { background: var(--card-bg); cursor: pointer; transition: background-color 0.15s; }
         .cell.filled { background: var(--primary); border-color: var(--primary-dark); }
         .cell.crossed, .cell.question { background: var(--card-bg); position: relative; }
@@ -362,7 +377,7 @@
         <button class="btn btn-new" id="btnNew">换一关</button>
         <button class="btn btn-clear" id="btnClear">清空</button>
         <button class="btn btn-hint" id="btnHint">💡 提示</button>
-        <button class="btn btn-question" id="btnQuestion">❓ 标记</button>
+        <button class="btn btn-undo" id="btnUndo">↩️ 撤回</button>
         <button class="btn btn-new" id="btnRecords">📊 记录</button>
     </div>
 
@@ -392,6 +407,7 @@
     </div>
 
     <div class="game-wrapper" id="gameWrapper">
+        <div id="dragCounter"></div>
         <div id="gameContainer"></div>
     </div>
 
@@ -445,7 +461,6 @@
     let size = 10;
     let solution = [], playerGrid = [];
     let rowHints = [], colHints = [];
-    let isQuestionMode = false;
     let difficulty = 'normal';
     let timerInterval = null;
     let startTime = 0;
@@ -558,6 +573,7 @@
         isGameWon = false;
         
         if (newGame) {
+            historyStack = [];
             generatePuzzle();
             elapsedTime = 0;
             recordGameStart();
@@ -661,7 +677,6 @@
         }
         html += `<th class="corner"></th></tr></table>`;
         document.getElementById('gameContainer').innerHTML = html;
-        updateHintStrikethrough();
     }
 
     function updateHintStrikethrough() {
@@ -714,13 +729,38 @@
         if (isRightClick) {
             return currentState === 2 ? 0 : 2;
         }
-        if (isQuestionMode) {
-            return currentState === 3 ? 0 : 3;
-        }
-        return currentState === 1 ? 0 : 1;
+        if (currentState === 0) return 1;
+        if (currentState === 1) return 2;
+        return 0;
     }
 
-    function applyState(cell, r, c, state) {
+    let historyStack = [];
+    const MAX_HISTORY = 100;
+
+    function saveHistory() {
+        const snapshot = playerGrid.map(row => [...row]);
+        historyStack.push(snapshot);
+        if (historyStack.length > MAX_HISTORY) {
+            historyStack.shift();
+        }
+    }
+
+    function undo() {
+        if (historyStack.length === 0) return;
+        const snapshot = historyStack.pop();
+        for (let i = 0; i < size; i++) {
+            for (let j = 0; j < size; j++) {
+                playerGrid[i][j] = snapshot[i][j];
+            }
+        }
+        renderGrid();
+        saveGameState();
+    }
+
+    function applyState(cell, r, c, state, saveToHistory = true) {
+        if (saveToHistory && playerGrid[r][c] !== state) {
+            saveHistory();
+        }
         playerGrid[r][c] = state;
         cell.className = 'cell';
         if (state === 1) cell.classList.add('filled');
@@ -730,7 +770,6 @@
         if (c % 5 === 4 && c !== size - 1) cell.classList.add('thick-right');
         if (r % 5 === 4 && r !== size - 1) cell.classList.add('thick-bottom');
         
-        updateHintStrikethrough();
         saveGameState();
     }
 
@@ -744,7 +783,8 @@
                 return false;
             }
             for (let j = 0; j < size; j++) {
-                if (solution[i][j] === 1 && playerGrid[i][j] !== 1) {
+                // 需要填充的格子必须已填充，且不能填充答案中为空的格子
+                if ((solution[i][j] === 1) !== (playerGrid[i][j] === 1)) {
                     return false;
                 }
             }
@@ -768,6 +808,7 @@
     }
 
     function clearGrid() {
+        historyStack = [];
         for (let i = 0; i < size; i++) {
             for (let j = 0; j < size; j++) {
                 playerGrid[i][j] = 0;
@@ -922,7 +963,7 @@
         document.getElementById('recordBadge').textContent = record ? formatTime(record) : '--:--';
     }
 
-    function showRecords() {
+    function showRecords(keepOpen = false) {
         const panel = document.getElementById('recordsPanel');
         
         updateStatsDisplay();
@@ -942,7 +983,8 @@
         
         updateBestRecordsTable();
         
-        panel.classList.toggle('show');
+        if (keepOpen) panel.classList.add('show');
+        else panel.classList.toggle('show');
     }
 
     function updateBestRecordsTable() {
@@ -980,111 +1022,299 @@
             });
             updateStatsDisplay();
             updateRecordBadge();
-            showRecords();
+            showRecords(true);
         }
     }
 
     let isDragging = false;
-    let lastCell = null;
+    let dragStartR = -1, dragStartC = -1;
+    let dragDirection = null;
     let dragState = null;
-    let isRightDrag = false;
-    let touchStartTime = 0;
-    let touchStartCell = null;
-    let longPressTimer = null;
+    let dragOriginalStates = [];
+    const dragCounter = document.getElementById('dragCounter');
+
+    function showDragCounter(x, y, count) {
+        dragCounter.style.display = 'block';
+        dragCounter.style.left = (x + 15) + 'px';
+        dragCounter.style.top = (y - 30) + 'px';
+        dragCounter.textContent = count;
+    }
+
+    function hideDragCounter() {
+        dragCounter.style.display = 'none';
+    }
+
+    function updateDragCells(startR, startC, endR, endC, state) {
+        if (dragDirection === 'row') {
+            const minC = Math.min(startC, endC);
+            const maxC = Math.max(startC, endC);
+            
+            for (let c = 0; c < size; c++) {
+                const original = dragOriginalStates.find(s => s.r === startR && s.c === c);
+                if (!original) continue;
+                
+                const cell = document.querySelector(`td[data-r="${startR}"][data-c="${c}"]`);
+                if (!cell) continue;
+                
+                if (c >= minC && c <= maxC) {
+                    if (playerGrid[startR][c] !== state) {
+                        applyState(cell, startR, c, state, false);
+                    }
+                } else {
+                    if (playerGrid[startR][c] !== original.state) {
+                        applyState(cell, startR, c, original.state, false);
+                    }
+                }
+            }
+            
+            return maxC - minC + 1;
+        } else if (dragDirection === 'col') {
+            const minR = Math.min(startR, endR);
+            const maxR = Math.max(startR, endR);
+            
+            for (let r = 0; r < size; r++) {
+                const original = dragOriginalStates.find(s => s.r === r && s.c === startC);
+                if (!original) continue;
+                
+                const cell = document.querySelector(`td[data-r="${r}"][data-c="${startC}"]`);
+                if (!cell) continue;
+                
+                if (r >= minR && r <= maxR) {
+                    if (playerGrid[r][startC] !== state) {
+                        applyState(cell, r, startC, state, false);
+                    }
+                } else {
+                    if (playerGrid[r][startC] !== original.state) {
+                        applyState(cell, r, startC, original.state, false);
+                    }
+                }
+            }
+            
+            return maxR - minR + 1;
+        }
+        
+        return 1;
+    }
 
     document.getElementById('gameContainer').addEventListener('mousedown', e => {
+        if (isGameWon) return;
         const cell = e.target.closest('.cell');
         if (!cell) return;
         
         isDragging = true;
-        isRightDrag = e.button === 2;
-        const r = parseInt(cell.dataset.r);
-        const c = parseInt(cell.dataset.c);
-        dragState = getNextState(playerGrid[r][c], isRightDrag);
-        applyState(cell, r, c, dragState);
-        lastCell = cell;
+        const isRightClick = e.button === 2;
+        dragStartR = parseInt(cell.dataset.r);
+        dragStartC = parseInt(cell.dataset.c);
+        dragDirection = null;
+        dragOriginalStates = [{ r: dragStartR, c: dragStartC, state: playerGrid[dragStartR][dragStartC] }];
+        dragState = getNextState(playerGrid[dragStartR][dragStartC], isRightClick);
+        saveHistory();
+        applyState(cell, dragStartR, dragStartC, dragState, false);
+        showDragCounter(e.clientX, e.clientY, 1);
         checkWin();
     });
 
     document.addEventListener('mousemove', e => {
         if (!isDragging) return;
+        
         const cell = e.target.closest('.cell');
-        if (cell && cell !== lastCell) {
-            const r = parseInt(cell.dataset.r);
-            const c = parseInt(cell.dataset.c);
-            applyState(cell, r, c, dragState);
-            lastCell = cell;
-            checkWin();
+        if (!cell || !cell.classList.contains('cell')) return;
+        
+        const r = parseInt(cell.dataset.r);
+        const c = parseInt(cell.dataset.c);
+        
+        if (r === dragStartR && c === dragStartC) {
+            updateDragCells(dragStartR, dragStartC, dragStartR, dragStartC, dragState);
+            showDragCounter(e.clientX, e.clientY, 1);
+            return;
         }
+        
+        if (dragDirection === null) {
+            if (r === dragStartR) {
+                dragDirection = 'row';
+            } else if (c === dragStartC) {
+                dragDirection = 'col';
+            } else {
+                return;
+            }
+            
+            for (let i = 0; i < size; i++) {
+                if (dragDirection === 'row') {
+                    dragOriginalStates.push({ r: dragStartR, c: i, state: playerGrid[dragStartR][i] });
+                } else {
+                    dragOriginalStates.push({ r: i, c: dragStartC, state: playerGrid[i][dragStartC] });
+                }
+            }
+        }
+        
+        if (dragDirection === 'row' && r !== dragStartR) return;
+        if (dragDirection === 'col' && c !== dragStartC) return;
+        
+        const count = updateDragCells(dragStartR, dragStartC, r, c, dragState);
+        showDragCounter(e.clientX, e.clientY, count);
+        checkWin();
     });
 
     document.addEventListener('mouseup', () => {
         isDragging = false;
-        lastCell = null;
+        dragDirection = null;
+        dragOriginalStates = [];
+        hideDragCounter();
     });
 
     document.getElementById('gameContainer').addEventListener('contextmenu', e => e.preventDefault());
 
     document.getElementById('gameContainer').addEventListener('touchstart', e => {
+        if (isGameWon) return;
         const cell = e.target.closest('.cell');
         if (!cell) return;
         
         e.preventDefault();
-        touchStartTime = Date.now();
-        touchStartCell = cell;
-        
-        longPressTimer = setTimeout(() => {
-            if (touchStartCell) {
-                const r = parseInt(touchStartCell.dataset.r);
-                const c = parseInt(touchStartCell.dataset.c);
-                dragState = getNextState(playerGrid[r][c], true);
-                applyState(touchStartCell, r, c, dragState);
-                checkWin();
-            }
-        }, 500);
+        isDragging = true;
+        dragStartR = parseInt(cell.dataset.r);
+        dragStartC = parseInt(cell.dataset.c);
+        dragDirection = null;
+        dragOriginalStates = [{ r: dragStartR, c: dragStartC, state: playerGrid[dragStartR][dragStartC] }];
+        dragState = getNextState(playerGrid[dragStartR][dragStartC], false);
+        saveHistory();
+        applyState(cell, dragStartR, dragStartC, dragState, false);
+        checkWin();
     }, { passive: false });
 
     document.getElementById('gameContainer').addEventListener('touchmove', e => {
-        if (longPressTimer) {
-            clearTimeout(longPressTimer);
-            longPressTimer = null;
-        }
-        if (!touchStartCell) return;
+        if (!isDragging) return;
         e.preventDefault();
         const touch = e.touches[0];
         const cell = document.elementFromPoint(touch.clientX, touch.clientY);
-        if (cell && cell.classList.contains('cell') && cell !== lastCell) {
-            if (!isDragging) {
-                isDragging = true;
-                const r = parseInt(cell.dataset.r);
-                const c = parseInt(cell.dataset.c);
-                dragState = getNextState(playerGrid[r][c], false);
-            }
-            const r = parseInt(cell.dataset.r);
-            const c = parseInt(cell.dataset.c);
-            applyState(cell, r, c, dragState);
-            lastCell = cell;
-            checkWin();
+        
+        if (!cell || !cell.classList.contains('cell')) return;
+        
+        const r = parseInt(cell.dataset.r);
+        const c = parseInt(cell.dataset.c);
+        
+        if (r === dragStartR && c === dragStartC) {
+            updateDragCells(dragStartR, dragStartC, dragStartR, dragStartC, dragState);
+            return;
         }
+        
+        if (dragDirection === null) {
+            if (r === dragStartR) {
+                dragDirection = 'row';
+            } else if (c === dragStartC) {
+                dragDirection = 'col';
+            } else {
+                return;
+            }
+            
+            for (let i = 0; i < size; i++) {
+                if (dragDirection === 'row') {
+                    dragOriginalStates.push({ r: dragStartR, c: i, state: playerGrid[dragStartR][i] });
+                } else {
+                    dragOriginalStates.push({ r: i, c: dragStartC, state: playerGrid[i][dragStartC] });
+                }
+            }
+        }
+        
+        if (dragDirection === 'row' && r !== dragStartR) return;
+        if (dragDirection === 'col' && c !== dragStartC) return;
+        
+        updateDragCells(dragStartR, dragStartC, r, c, dragState);
+        checkWin();
     }, { passive: false });
 
-    document.getElementById('gameContainer').addEventListener('touchend', e => {
-        if (longPressTimer) {
-            clearTimeout(longPressTimer);
-            longPressTimer = null;
-        }
-        if (touchStartCell && Date.now() - touchStartTime < 500) {
-            const r = parseInt(touchStartCell.dataset.r);
-            const c = parseInt(touchStartCell.dataset.c);
-            if (!isDragging) {
-                dragState = getNextState(playerGrid[r][c], false);
-                applyState(touchStartCell, r, c, dragState);
-                checkWin();
+    document.getElementById('gameContainer').addEventListener('touchend', () => {
+        isDragging = false;
+        dragDirection = null;
+        dragOriginalStates = [];
+    });
+
+    function checkAndAutoMark(hintNum) {
+        const classList = hintNum.className.split(' ');
+        let rowIdx = null, colIdx = null;
+        
+        for (const cls of classList) {
+            if (cls.startsWith('hint-row-')) {
+                const parts = cls.split('-');
+                rowIdx = parseInt(parts[2]);
+            } else if (cls.startsWith('hint-col-')) {
+                const parts = cls.split('-');
+                colIdx = parseInt(parts[2]);
             }
         }
-        isDragging = false;
-        lastCell = null;
-        touchStartCell = null;
+        
+        if (rowIdx !== null) {
+            const hints = rowHints[rowIdx];
+            const allDone = hints.every((_, idx) => 
+                document.querySelector(`.hint-row-${rowIdx}-${idx}`)?.classList.contains('done')
+            );
+            
+            if (allDone) {
+                const targetSum = hints.reduce((a, b) => a + b, 0);
+                let filledCount = 0;
+                for (let j = 0; j < size; j++) {
+                    if (playerGrid[rowIdx][j] === 1) filledCount++;
+                }
+                
+                if (filledCount === targetSum) {
+                    for (let j = 0; j < size; j++) {
+                        if (playerGrid[rowIdx][j] === 0) {
+                            const cell = document.querySelector(`td[data-r="${rowIdx}"][data-c="${j}"]`);
+                            if (cell) {
+                                applyState(cell, rowIdx, j, 2);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        
+        if (colIdx !== null) {
+            const hints = colHints[colIdx];
+            const allDone = hints.every((_, idx) => 
+                document.querySelector(`.hint-col-${colIdx}-${idx}`)?.classList.contains('done')
+            );
+            
+            if (allDone) {
+                const targetSum = hints.reduce((a, b) => a + b, 0);
+                let filledCount = 0;
+                for (let i = 0; i < size; i++) {
+                    if (playerGrid[i][colIdx] === 1) filledCount++;
+                }
+                
+                if (filledCount === targetSum) {
+                    for (let i = 0; i < size; i++) {
+                        if (playerGrid[i][colIdx] === 0) {
+                            const cell = document.querySelector(`td[data-r="${i}"][data-c="${colIdx}"]`);
+                            if (cell) {
+                                applyState(cell, i, colIdx, 2);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        
+        checkWin();
+    }
+
+    document.getElementById('gameContainer').addEventListener('click', e => {
+        const hintNum = e.target.closest('.hint-num');
+        if (hintNum) {
+            const isDone = hintNum.classList.toggle('done');
+            
+            const classList = hintNum.className.split(' ');
+            for (const cls of classList) {
+                if (cls.startsWith('hint-row-') || cls.startsWith('hint-col-')) {
+                    document.querySelectorAll(`.${cls}`).forEach(el => {
+                        if (el !== hintNum) {
+                            el.classList.toggle('done', isDone);
+                        }
+                    });
+                }
+            }
+            
+            checkAndAutoMark(hintNum);
+        }
     });
 
     document.getElementById('btnNew').addEventListener('click', () => {
@@ -1093,11 +1323,15 @@
     });
     document.getElementById('btnClear').addEventListener('click', clearGrid);
     document.getElementById('btnHint').addEventListener('click', giveHint);
-    document.getElementById('btnRecords').addEventListener('click', showRecords);
+    document.getElementById('btnRecords').addEventListener('click', () => showRecords());
 
-    document.getElementById('btnQuestion').addEventListener('click', function() {
-        isQuestionMode = !isQuestionMode;
-        this.classList.toggle('active', isQuestionMode);
+    document.getElementById('btnUndo').addEventListener('click', undo);
+
+    document.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
+            e.preventDefault();
+            undo();
+        }
     });
 
     document.querySelectorAll('.size-btn').forEach(btn => {

@@ -461,6 +461,8 @@
 
             if (cell.mine) {
                 gameOver = true;
+                clearInterval(timerInterval);
+                timerInterval = null;
                 revealAllMines();
                 showModal('💥 踩雷了!', false);
                 return;
@@ -517,7 +519,7 @@
             const c = parseInt(cell.dataset.c);
             const data = grid[r][c];
 
-            if (data.flagged || data.questioned) return;
+            if (data.flagged) return;
 
             if (firstClick) {
                 firstClick = false;
@@ -525,6 +527,8 @@
                 startTimer();
             }
 
+            // 问号格左键点击时取消问号并翻开
+            data.questioned = false;
             reveal(r, c);
             render();
         });

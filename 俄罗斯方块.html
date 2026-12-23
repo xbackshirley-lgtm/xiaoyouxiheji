@@ -395,9 +395,22 @@
                 const points = [0, 100, 300, 500, 800];
                 score += points[cleared] * level;
                 lines += cleared;
-                level = Math.floor(lines / 10) + 1;
+                const newLevel = Math.floor(lines / 10) + 1;
+                if (newLevel !== level) {
+                    level = newLevel;
+                    // 升级后重新设置下落速度
+                    if (isPlaying) startDropInterval();
+                }
                 updateStats();
             }
+        }
+
+        function startDropInterval() {
+            clearInterval(gameInterval);
+            const delay = Math.max(100, 1000 - (level - 1) * 100);
+            gameInterval = setInterval(() => {
+                if (!isPaused && isPlaying) drop();
+            }, delay);
         }
 
         function updateStats() {
@@ -535,13 +548,12 @@
             draw();
 
             clearInterval(gameInterval);
-            gameInterval = setInterval(() => {
-                if (!isPaused) drop();
-            }, 1000 - (level - 1) * 100);
+            startDropInterval();
         }
 
         document.addEventListener('keydown', e => {
             if (!isPlaying) return;
+            if (isPaused && e.key !== 'p' && e.key !== 'P') return;
 
             switch (e.key) {
                 case 'ArrowLeft':

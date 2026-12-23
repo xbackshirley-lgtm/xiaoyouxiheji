@@ -1018,10 +1018,17 @@
                 selectedColumn = colIndex;
                 render();
                 highlightSelected(colIndex, cardIndex);
-            } else if (selectedColumn === colIndex && selectedCards === cardIndex) {
-                selectedCards = null;
-                selectedColumn = null;
-                render();
+            } else if (selectedColumn === colIndex) {
+                if (selectedCards === cardIndex) {
+                    selectedCards = null;
+                    selectedColumn = null;
+                    render();
+                } else {
+                    // 同列点击另一张可移动的牌时改选它
+                    selectedCards = cardIndex;
+                    render();
+                    highlightSelected(colIndex, cardIndex);
+                }
             } else {
                 moveCards(selectedColumn, selectedCards, colIndex);
             }
